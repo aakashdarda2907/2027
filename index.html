@@ -174,13 +174,19 @@ textarea{margin:4px 0 10px;resize:vertical}
 :root[data-skin=sunset][data-theme]{--bg:#1F1024;--card:#2D1933;--ink:#FBE9E4;--soft:#BC9FAE;--line:#48294C;--acc:#FF9A6B;--tint:#472A3C;--glow:#4A1D3E}
 [data-skin] body{background:linear-gradient(180deg,var(--glow),var(--bg) 420px) var(--bg)}[data-skin] nav{background:var(--card)}
 .skins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.skins button{display:flex;flex-direction:column;gap:6px;padding:6px;border:1.5px solid var(--line);border-radius:14px;font-size:12px;align-items:center}.skins i{width:100%;height:40px;border-radius:9px;display:flex;align-items:flex-end;padding:6px}.skins i b{width:55%;height:7px;border-radius:4px}.skins .on{border-color:var(--acc);background:var(--tint);color:var(--acc)}
+.actions{display:flex;gap:8px}#cloud{position:relative;font-size:17px}#cloud i{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--line)}#cloud[data-state=ok] i{background:var(--green)}#cloud[data-state=busy] i{background:#E5A100;animation:pulse .8s infinite alternate}#cloud[data-state=error] i{background:#D33}@keyframes pulse{to{opacity:.3}}
+.player{display:flex;gap:8px;margin:8px 0}.speaking{background:var(--tint);border-radius:8px;box-shadow:0 0 0 6px var(--tint)}select{display:block;width:100%;margin:4px 0 10px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.qr{max-width:240px;margin:10px auto;background:#fff;border-radius:14px;overflow:hidden}.qr svg{display:block;width:100%;height:auto}#synccard .btn.wide,#synccard input{margin:8px 0}
+#welcome{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;display:flex;padding:24px}#welcome .sheet{margin:auto;width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;text-align:center}#welcome .big{font-size:56px}#welcome .swatches{margin:0}.tour{text-align:left;list-style:none;display:grid;gap:8px}.dots{display:flex;gap:6px;justify-content:center}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots .on{background:var(--acc)}.skip{background:none;border:0;color:var(--soft);padding:8px}
+.confetti{position:fixed;top:-30px;z-index:60;font-size:22px;pointer-events:none;animation:fall 1.9s ease-in forwards}@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
 </style>
 </head>
 <body>
-<header><h1 id="title">Today</h1><button class="icon" id="syncbtn" aria-label="Settings" onclick="go('settings')"></button></header>
+<header><h1 id="title">Today</h1><span class="actions"><button class="icon" id="cloud" data-state="off" onclick="openSync()">☁️<i></i></button><button class="icon" id="syncbtn" aria-label="Settings" onclick="go('settings')"></button></span></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <script src="books.js"></script>
+<script src="qr.js"></script>
 <script>
 const KEY='myday-v1';
 let D={};try{D=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
@@ -192,17 +198,53 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const get=(k,f)=>D[k]?D[k].v:f;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
-function set(k,v){D[k]={v,t:Date.now()};save();render();clearTimeout(timer);timer=setTimeout(sync,800)}
-function merge(o){for(const k in o)if(!D[k]||o[k].t>D[k].t)D[k]=o[k]}
-async function sync(){
-  if(!code)return;
-  try{
-    const r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,data:D})});
-    if(!r.ok)throw 0;
-    merge((await r.json()).data);save();status='Synced ✔ '+new Date().toLocaleTimeString();
-  }catch(e){status='Not synced. Data is safe on this device.'}
-  if(!['INPUT','TEXTAREA'].includes(document.activeElement.tagName))render();
+function set(k,v){D[k]={v,t:Date.now()};save();edits++;if(k==='ui'){loadUI();applyTheme()}render();clearTimeout(timer);timer=setTimeout(sync,500)}
+function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
+/* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
+let edits=1,sent=0,rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
+const typing=()=>['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+function refresh(){if(typing())renderLater=true;else{renderLater=false;render()}}
+function syncLine(){
+  if(!code)return 'Not linked yet.';
+  if(syncState==='error')return navigator.onLine?'Can’t reach sync. Your data is safe on this device.':'You’re offline. Changes will sync later.';
+  return syncedAt?'Up to date · checked '+syncedAt:'Connecting…';
 }
+function paintSync(){
+  const b=$('cloud');if(b){b.dataset.state=code?syncState:'off';b.setAttribute('aria-label','Sync: '+syncLine())}
+  const l=$('syncline');if(l)l.textContent=syncLine();
+}
+async function sync(){
+  if(!code||busy)return;
+  busy=true;lastSync=Date.now();
+  const used=code,n=edits,push=n!==sent;
+  if(push){syncState='busy';paintSync()}
+  try{
+    const r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:used,rev,data:push?D:undefined}),signal:AbortSignal.timeout(15000)});
+    if(!r.ok)throw 0;
+    const out=await r.json();
+    if(used===code){
+      if(push)sent=n;
+      rev=out.rev||'';
+      if(out.data){
+        const changed=merge(out.data);
+        if(Object.keys(D).some(k=>!out.data[k]||D[k].t>out.data[k].t))edits++;
+        if(changed){save();loadUI();applyTheme();refresh()}
+      }
+      syncState='ok';syncedAt=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    }
+  }catch(e){syncState='error'}
+  busy=false;paintSync();
+  if(code&&syncState!=='error'&&(edits!==sent||used!==code)){clearTimeout(timer);timer=setTimeout(sync,500)}
+}
+setInterval(()=>{
+  if(!code||busy||document.hidden||!navigator.onLine)return;
+  const wait=syncState==='error'?30000:Date.now()-lastTouch<300000?4000:15000;
+  if(Date.now()-lastSync>=wait)sync();
+},1000);
+for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>lastTouch=Date.now(),true);
+addEventListener('focus',()=>sync());
+addEventListener('pagehide',()=>{if(edits!==sent)sync()});
+addEventListener('focusout',()=>setTimeout(()=>{if(renderLater)refresh()},200));
 
 const ICON={"school":'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5"/>',"work":'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',"eye":'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',"more":'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',"grow": "<path d=\"M12 5v16\" /> <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\" />", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "calendar": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M8 13h.01\" /> <path d=\"M12 13h.01\" /> <path d=\"M16 13h.01\" /> <path d=\"M8 17h.01\" /> <path d=\"M12 17h.01\" /> <path d=\"M16 17h.01\" />", "today": "<path d=\"M21.801 10A10 10 0 1 1 17 3.335\" /> <path d=\"m9 11 3 3L22 4\" />", "fitness_center": "<path d=\"M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z\" /> <path d=\"m2.5 21.5 1.4-1.4\" /> <path d=\"m20.1 3.9 1.4-1.4\" /> <path d=\"M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z\" /> <path d=\"m9.6 14.4 4.8-4.8\" />", "monitor_weight": "<path d=\"M12 3v18\" /> <path d=\"m19 8 3 8a5 5 0 0 1-6 0zV7\" /> <path d=\"M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1\" /> <path d=\"m5 8 3 8a5 5 0 0 1-6 0zV7\" /> <path d=\"M7 21h10\" />", "smart_display": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z\" />", "star": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <circle cx=\"12\" cy=\"12\" r=\"6\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" />", "sync": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />", "close": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />", "add": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "remove": "<path d=\"M5 12h14\" />", "restaurant": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\" /> <path d=\"M7 2v20\" /> <path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\" />", "thumb_up": "<path d=\"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88\" /> <path d=\"M7 10v12\" />", "thumb_down": "<path d=\"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88\" /> <path d=\"M17 14V2\" />"};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -503,7 +545,7 @@ let sx=0,sy=0;document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX
 document.addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-sx,y=e.changedTouches[0].clientY-sy;if(tab==='books'&&reading!==null&&Math.abs(x)>70&&Math.abs(x)>2*Math.abs(y))flip(x<0?1:-1)});
 function pageView(){const i=reading,[t,P]=LIB[i],p=at(i);
   return `<div class="card reader full"><div class="toc">${P.map((x,n)=>`<button class="item ${n===p?'on':''}" onclick="jump(${n})">${n+1}. ${x.chapter[0]}</button>`).join('')}</div><div class="btns" style="display:flex;gap:8px"><button class="btn tonal" onclick="reading=null;openBook=null;render()">‹ Back</button><button class="btn tonal" aria-label="Smaller text" onclick="resize(-1)">A−</button><button class="btn tonal" aria-label="Larger text" onclick="resize(1)">A+</button></div>
-  <p class="muted">${t}. Page ${p+1} of 5 · ${today_()>=2?'Done for today ✓':today_()+' of 2 today'} · 🔥 ${streakDays()}</p><button class="btn tonal" onclick="listen()">${spoken?'■ Stop':'▶ Listen'}</button><progress max="5" value="${p+1}"></progress>
+  <p class="muted">${t}. Page ${p+1} of 5 · ${today_()>=2?'Done for today ✓':today_()+' of 2 today'} · 🔥 ${streakDays()}</p>${player()}<progress max="5" value="${p+1}"></progress>
   <div class="leaf" style="font-size:${fontSize()}px">${P[p].chapter?`<h2>${P[p].chapter[0]}</h2><p class="idea">${P[p].chapter[1]}</p>`:''}${P[p].map(([a,b],n)=>`<h3>${p*3+n+1}. ${a}</h3>${b.split(/(?<=[.!?”]) (?=[A-Z“])/).map(x=>`<p>${x}</p>`).join('')}<div class="btns"><button class="btn tonal" onclick="tryIdea(${n})">${get('try:'+day())?.text===a?'Trying today ✓':'Try this today'}</button><button class="btn tonal" onclick="saveIdea(${n})">${get('quote:read:'+t+':'+a)?'Saved ✓':'Save'}</button></div>`).join('')}</div>
   <div class="turn"><button class="btn tonal" aria-label="Previous page" ${p?'':'disabled'} onclick="flip(-1)">←</button><button class="btn" aria-label="Next page" onclick="flip(1)">${p<4?'→':'Finish book ✓'}</button></div></div>`;
 }
@@ -531,16 +573,46 @@ function practiceCard(){
   return (t?`<div class="card"><h2>Try today</h2><label class="item"><input type="checkbox" ${get('tried:'+day())?'checked':''} onchange="set('tried:'+day(),this.checked)"><span>${esc(t.text)}<br><small class="muted">${esc(t.book)}</small></span></label></div>`:'')+
   (k?`<div class="card"><h2>Did you use this?</h2><p>${esc(D[k].v.text)}</p><p class="muted">${esc(D[k].v.book)}</p><div class="btns"><button class="btn" onclick="review(true)">I used it</button><button class="btn tonal" onclick="review(false)">Not yet</button></div></div>`:'')+weekCard();
 }
-let spoken='';
-function hush(){spoken='';if(window.speechSynthesis)speechSynthesis.cancel()}
+/* LISTEN: one sentence at a time, best voice on the device, highlights what is being read */
+let spoken='',paused=false,queue=[],pos=0,run=0,voiceName='',rate=0.95,utter=null;
+try{voiceName=localStorage.getItem(KEY+'-voice')||'';rate=+localStorage.getItem(KEY+'-rate')||0.95}catch(e){}
+const synth=window.speechSynthesis;
+const score=v=>(/natural|neural/i.test(v.name)?10:0)+(/google/i.test(v.name)?6:0)+(/premium|enhanced|siri/i.test(v.name)?5:0)+(/en[-_]IN/i.test(v.lang)?3:/en[-_](GB|US)/i.test(v.lang)?2:0)-(/david|zira|mark|heera|ravi|espeak|compact/i.test(v.name)?4:0);
+const voices=()=>synth?synth.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>score(b)-score(a)):[];
+const voice=()=>voices().find(v=>v.name===voiceName)||voices()[0];
+const blocks=()=>[...document.querySelectorAll('.leaf h2,.leaf h3,.leaf p:not(.muted)')];
+function speakOne(text,done){
+  utter=new SpeechSynthesisUtterance(text);const v=voice();
+  if(v){utter.voice=v;utter.lang=v.lang}else utter.lang='en-IN';
+  utter.rate=rate;if(done)utter.onend=utter.onerror=done;synth.speak(utter);
+}
+function mark(scroll){
+  const el=spoken&&queue[pos]&&blocks()[queue[pos].b];
+  if(el){el.classList.add('speaking');blocks().forEach(x=>{if(x!==el)x.classList.remove('speaking')});if(scroll)el.scrollIntoView({block:'center',behavior:'smooth'})}
+}
+function say(token){
+  if(token!==run)return;
+  if(pos>=queue.length){hush();return render()}
+  mark(true);
+  speakOne(queue[pos].text,()=>{if(token!==run)return;const gap=queue[pos].head?550:200;pos++;setTimeout(()=>say(token),gap)});
+}
+function hush(){run++;spoken='';paused=false;queue=[];if(synth)synth.cancel();document.querySelectorAll('.speaking').forEach(x=>x.classList.remove('speaking'))}
 function listen(){
-  if(!window.speechSynthesis)return;
-  if(spoken){hush();return render()}
-  const p=at(reading),P=LIB[reading][1][p],key=reading+':'+p;
-  const parts=[...(P.chapter||[]),...P.flat()].join('. ').match(/[^.!?]+[.!?]*/g).filter(x=>/\w/.test(x));
-  speechSynthesis.cancel();spoken=key;
-  parts.forEach((x,n)=>{const u=new SpeechSynthesisUtterance(x);if(n===parts.length-1)u.onend=()=>{spoken='';render()};speechSynthesis.speak(u)});
-  render();
+  if(!synth)return alert('This browser cannot read aloud.');
+  queue=[];blocks().forEach((el,b)=>{(el.textContent.replace(/^\d+\.\s*/,'').match(/[^.!?]+[.!?]*[”"’)]*/g)||[]).forEach(x=>{if(/\w/.test(x))queue.push({b,text:x.trim(),head:/^H/.test(el.tagName)})})});
+  if(!queue.length)return;
+  synth.cancel();spoken=reading+':'+at(reading);paused=false;pos=0;render();say(++run);
+}
+function pauseListen(){paused=!paused;run++;synth.cancel();render();if(!paused)say(run)}
+function restart(){if(spoken&&!paused){const t=++run;synth.cancel();setTimeout(()=>say(t),100)}}
+function setVoice(v){voiceName=v;try{localStorage.setItem(KEY+'-voice',v)}catch(e){}restart()}
+function setRate(v){rate=+v;try{localStorage.setItem(KEY+'-rate',v)}catch(e){}restart()}
+function testVoice(){hush();render();speakOne('Hi! This is how I will read your pages.')}
+if(synth)synth.onvoiceschanged=()=>{if(tab==='books'&&reading!==null&&!spoken)refresh()};
+function player(){
+  const main=spoken?`<button class="btn" onclick="pauseListen()">${paused?'▶ Resume':'❚❚ Pause'}</button><button class="btn tonal" onclick="hush();render()">■ Stop</button>`:'<button class="btn" onclick="listen()">▶ Listen</button>';
+  const list=voices(),now=voice();
+  return `<div class="player">${main}</div>`+fold('voice','Voice and speed',`<label class="muted">Voice<select onchange="setVoice(this.value)">${list.map(v=>`<option value="${esc(v.name)}" ${now&&v.name===now.name?'selected':''}>${esc(v.name)}</option>`).join('')||'<option>Device default</option>'}</select></label><label class="muted">Speed<select onchange="setRate(this.value)">${[['0.8','Slow'],['0.95','Normal'],['1.1','Brisk'],['1.3','Fast']].map(([v,l])=>`<option value="${v}" ${+v===rate?'selected':''}>${l}</option>`).join('')}</select></label><button class="btn tonal" onclick="testVoice()">Test voice</button><p class="muted">Voices come from your device. On a laptop, Microsoft Edge usually has the most natural ones. On Android, install English voice data for “Speech Services by Google”.</p>`);
 }
 const ideaAt=n=>[LIB[reading][0],LIB[reading][1][at(reading)][n]];
 function tryIdea(n){const [book,[title]]=ideaAt(n),old=get('try:'+day());set('tried:'+day(),false);set('try:'+day(),old&&old.text===title?null:{text:title,book})}
@@ -629,12 +701,11 @@ function intern(){
   <div class="card"><h2>A note to myself</h2><textarea rows="12" aria-label="Note to myself" onchange="set('internNote',this.value)">${esc(get('internNote',NOTE))}</textarea><p class="muted">Edit it any time. It saves when you tap outside.</p></div>`;
 }
 
-/* SYNC */
-function newCode(){const a=new Uint8Array(10);crypto.getRandomValues(a);$('code').value=[...a].map(x=>x.toString(36).padStart(2,'0')).join('')}
-function connect(){const v=$('code').value.trim();if(v&&v.length<12){status='Use at least 12 characters.';return render()}code=v;try{localStorage.setItem(KEY+'-code',v)}catch(e){}status=v?'Syncing…':'Sync off';render();sync()}
 const opened={};
 const fold=(id,title,body)=>`<details ${opened[id]?'open':''} ontoggle="opened['${id}']=this.open"><summary>${title}</summary>${body}</details>`;
-let theme='system';try{theme=localStorage.getItem(KEY+'-theme')||'system'}catch(e){}
+let theme='system',color='orange',skin='';
+const local=k=>{try{return localStorage.getItem(KEY+'-'+k)||''}catch(e){return ''}};
+function loadUI(){const u=get('ui',null);theme=u?u.theme:local('theme')||'system';color=u?u.color:local('color')||'orange';skin=u?u.skin:local('skin')}
 function applyTheme(){
   const k=SKINS.find(x=>x[0]===skin),root=document.documentElement;
   const dark=k?!!k[2]:theme==='dark'||(theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
@@ -642,20 +713,14 @@ function applyTheme(){
   root.dataset.color=color;
   if(k)root.dataset.skin=skin;else delete root.dataset.skin;
   document.querySelector('meta[name=theme-color]').content=k?k[5]:dark?'#14161C':'#FDFAF4';
+  try{localStorage.setItem(KEY+'-theme',theme);localStorage.setItem(KEY+'-color',color);localStorage.setItem(KEY+'-skin',skin)}catch(e){}
 }
-let color='orange';try{color=localStorage.getItem(KEY+'-color')||'orange'}catch(e){}
 const COLORS=[['orange','Orange','#B8532F'],['green','Green','#2F7D55'],['blue','Blue','#2563B8'],['red','Red','#C22F3E'],['purple','Purple','#7445B8']];
-let skin='';try{skin=localStorage.getItem(KEY+'-skin')||''}catch(e){}
 const SKINS=[['forest','Forest',0,'#EEF4EC','#2F6B45','#CFE5C8'],['ocean','Ocean',0,'#EAF4F8','#0E6E8C','#BFE3EF'],['rose','Rose',0,'#FCEEF1','#B03A62','#F7CBD8'],['coffee','Coffee',0,'#F1E9DF','#8A5232','#E2CBB0'],['midnight','Midnight',1,'#0B1024','#8EA2FF','#1D2755'],['sunset','Sunset',1,'#1F1024','#FF9A6B','#4A1D3E']];
-function setSkin(k){skin=k;try{localStorage.setItem(KEY+'-skin',k)}catch(e){}applyTheme();render()}
-function setColor(c){skin='';try{localStorage.setItem(KEY+'-skin','')}catch(e){}color=c;try{localStorage.setItem(KEY+'-color',c)}catch(e){}applyTheme();render()}
-function setTheme(t){skin='';try{localStorage.setItem(KEY+'-skin','')}catch(e){}theme=t;try{localStorage.setItem(KEY+'-theme',t)}catch(e){}applyTheme();render()}
+const setUI=p=>set('ui',{theme,color,skin,...p});
+const setSkin=k=>setUI({skin:k}),setColor=c=>setUI({color:c,skin:''}),setTheme=t=>setUI({theme:t,skin:''});
+const skinButtons=after=>SKINS.map(([k,l,d,bg,acc,glow])=>`<button class="${skin===k?'on':''}" aria-pressed="${skin===k}" onclick="setSkin('${k}')${after}"><i style="background:linear-gradient(135deg,${glow},${bg})"><b style="background:${acc}"></b></i>${l}</button>`).join('');
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
-async function copyCode(){
-  if(!code){status='Save a code first.';return render()}
-  try{await navigator.clipboard.writeText(code);status='Code copied.'}catch(e){status='Could not copy. Select the code and copy it.'}
-  render();
-}
 addEventListener('online',sync);
 let installEvent=null;
 const installed=()=>matchMedia('(display-mode: standalone)').matches;
@@ -663,7 +728,6 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;ren
 addEventListener('appinstalled',()=>{installEvent=null;render()});
 function installApp(){if(!installEvent)return;installEvent.prompt();installEvent=null;render()}
 function installButton(){return installed()?'<p class="muted">Installed ✓</p>':installEvent?'<button class="btn wide" onclick="installApp()">Install My Day</button>':'<p class="muted">Use Chrome’s menu to install, as below.</p>'}
-function syncNow(){if(!code){status='Save a code first.';return render()}status='Syncing…';render();sync()}
 function backup(){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));
@@ -681,7 +745,7 @@ async function restore(input){
 }
 function erase(){
   if(!confirm('Erase all data on this device and turn sync off here?'))return;
-  clearTimeout(timer);D={};code='';status='';
+  clearTimeout(timer);D={};code='';status='';rev='';loadUI();applyTheme();
   try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-code')}catch(e){}
   go('today');
 }
@@ -701,25 +765,18 @@ function plans(){
 }
 function settings(){
   return `<div class="card"><h2>Appearance</h2><div class="themes">${[['light','☀️ Light'],['dark','🌙 Dark'],['system','📱 Auto']].map(([v,l])=>`<button class="${!skin&&theme===v?'on':''}" aria-pressed="${!skin&&theme===v}" onclick="setTheme('${v}')">${l}</button>`).join('')}</div><div class="swatches">${COLORS.map(([v,l,h])=>`<button class="${!skin&&color===v?'on':''}" aria-pressed="${!skin&&color===v}" onclick="setColor('${v}')"><i style="background:${h}"></i>${l}</button>`).join('')}</div></div>
-  <div class="card"><h2>Themes</h2><div class="skins">${SKINS.map(([k,l,d,bg,acc,glow])=>`<button class="${skin===k?'on':''}" aria-pressed="${skin===k}" onclick="setSkin('${k}')"><i style="background:linear-gradient(135deg,${glow},${bg})"><b style="background:${acc}"></b></i>${l}</button>`).join('')}</div><p class="muted">Tap a colour or Light, Dark or Auto above to leave a theme.</p></div>
+  <div class="card"><h2>Themes</h2><div class="skins">${skinButtons('')}</div><p class="muted">Tap a colour or Light, Dark or Auto above to leave a theme.</p></div>
   <div class="card"><h2>Your name</h2><input aria-label="Your name" value="${esc(get('name','Aakash'))}" onchange="set('name',this.value.trim()||'Aakash')"></div>
   ${plans()}
-  <div class="card"><h2>Sync phone and laptop</h2>
-  <input id="code" aria-label="Secret code" value="${esc(code)}" placeholder="Secret code (12+ characters)">
-  <div class="btns"><button class="btn tonal" onclick="newCode()">Make a code</button><button class="btn" onclick="connect()">Save &amp; sync</button><button class="btn tonal" onclick="copyCode()">Copy code</button><button class="btn tonal" onclick="syncNow()">Sync now</button></div>
-  <p class="muted" role="status">${esc(status||(code?'Sync is on.':'Sync is off.'))}</p>
-  ${fold('once','Step 1: Set up once on Vercel',`<ol><li>Deploy the app on Vercel.</li><li>Open your project on vercel.com and go to <b>Storage</b>.</li><li>Add an <b>Upstash Redis</b> database (free plan) and connect it to this project.</li><li>Go to <b>Deployments</b>, open the latest one's menu and choose <b>Redeploy</b>.</li></ol>`)}
-  ${fold('first','Step 2: On your first device',`<ol><li>Open your Vercel link.</li><li>Go to Settings and tap <b>Make a code</b>.</li><li>Tap <b>Save &amp; sync</b> and wait for “Synced ✔”.</li><li>Tap <b>Copy code</b> and keep it somewhere private.</li></ol>`)}
-  ${fold('second','Step 3: On your laptop or other device',`<ol><li>Open the same Vercel link in Chrome.</li><li>Go to Settings.</li><li>Paste the <b>same code</b>. Don't make a new one.</li><li>Tap <b>Save &amp; sync</b>. Your data appears.</li></ol>`)}
-  ${fold('help','If it says “Not synced”',`<ol><li>Check your internet.</li><li>Check that the database is connected and you redeployed.</li><li>Check that both devices have exactly the same code.</li></ol>`)}
-  </div>
+  ${syncCard()}
   <div class="card"><h2>Install as an app</h2>${installButton()}
   ${fold('android','Android phone',`<ol><li>Open your Vercel link in Chrome.</li><li>Tap <b>⋮</b> at the top right.</li><li>Tap <b>Install app</b>. If you see <b>Add to Home screen</b>, tap it and choose <b>Install</b>.</li></ol>`)}
   ${fold('pc','Laptop',`<ol><li>Open your Vercel link in Chrome.</li><li>Click the install icon at the right of the address bar.</li><li>If there's no icon, open <b>⋮ → Cast, save and share → Install page as app</b>.</li></ol>`)}
   </div>
   <div class="card"><h2>Your data</h2><div class="btns"><button class="btn tonal" onclick="backup()">Download backup</button><label class="btn tonal">Restore backup<input type="file" accept=".json,application/json" hidden onchange="restore(this)"></label></div>
   <button class="btn danger" onclick="erase()">Erase data on this device</button>
-  <p class="muted">Erasing here does not delete the synced copy.</p></div>`;
+  <p class="muted">Erasing here does not delete the synced copy.</p></div>
+  <div class="card"><h2>New here?</h2><button class="btn tonal wide" onclick="joining=false;showWelcome(0)">Show the welcome guide</button></div>`;
 }
 
 const TABS={today:['Today',today],calendar:['Calendar',calendar],gym:['Gym',gym],weight:['Weight',weight],youtube:['YouTube',youtube],books:['Books',books],upskill:['Upskill',upskill],intern:['Internship',intern],vision:['Vision',vision]};
@@ -736,8 +793,78 @@ function render(){
   $('app').dataset.tab=tab;
   $('app').innerHTML=TABS[tab]?switcher()+TABS[tab][1]():settings();
   $('nav').innerHTML=NAV.map(([i,l,subs])=>{const on=subs.includes(tab);return `<button class="${on?'active':''}" ${on?'aria-current="page"':''} onclick="go('${subs[0]}')"><b>${ic(i)}</b>${l}</button>`}).join('');
+  try{sessionStorage.setItem(KEY+'-view',JSON.stringify({tab,reading,bview}))}catch(e){}
+  paintSync();mark(false);
 }
-applyTheme();render();sync();
+/* LINKING DEVICES */
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(10))].map(x=>x.toString(36).padStart(2,'0')).join('');
+const pairLink=()=>location.origin+'/#pair='+encodeURIComponent(code);
+let syncNote='';
+function note(t){syncNote=t;render()}
+function link(v){
+  code=v;rev='';sent=0;edits++;syncState='idle';syncedAt='';
+  try{localStorage.setItem(KEY+'-code',v)}catch(e){}
+  render();paintSync();sync();
+}
+async function startSync(v){
+  v=(v||newCode()).trim();
+  if(v.length<12){alert('That code is too short. Copy the whole code from your other device.');return false}
+  syncNote='';link(v);party();return true;
+}
+function unlink(){if(confirm('Unlink this device? Your data stays here, it just stops syncing.')){code='';rev='';syncNote='';try{localStorage.removeItem(KEY+'-code')}catch(e){}render();paintSync()}}
+async function copyText(t,msg){try{await navigator.clipboard.writeText(t);note(msg)}catch(e){prompt('Copy this:',t)}}
+async function shareLink(){
+  if(navigator.share){try{await navigator.share({title:'Link My Day',url:pairLink()})}catch(e){}}
+  else copyText(pairLink(),'Link copied. Open it on your other device.');
+}
+function qr(){const q=qrcode(0,'M');q.addData(pairLink());q.make();return q.createSvgTag({cellSize:4,margin:12,scalable:true})}
+function party(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(let i=0;i<24;i++){const s=document.createElement('span');s.className='confetti';s.textContent=['🎉','✨','🎊','⭐'][i%4];s.style.left=Math.random()*95+'vw';s.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),2400)}
+}
+function pairFromLink(){
+  if(!location.hash.startsWith('#pair='))return false;
+  const v=decodeURIComponent(location.hash.slice(6));
+  history.replaceState(null,'',location.pathname);
+  if(v.length>=12&&v!==code&&confirm('Link this device to your synced My Day?\n\nOnly continue if you made this QR code or link yourself.')){markWelcomed();closeWelcome();startSync(v)}
+  return true;
+}
+addEventListener('hashchange',pairFromLink);
+function syncCard(){
+  if(!code)return `<div class="card" id="synccard"><h2>📱 ⇄ 💻 Link your devices</h2><p class="muted">See the same data on your phone and laptop.</p>
+  <button class="btn wide" onclick="startSync()">✨ Start syncing</button>
+  <p class="muted">Already started on another device? Scan its QR code with your phone camera, or paste its code here.</p>
+  <input id="code" aria-label="Sync code" placeholder="Paste code"><button class="btn tonal wide" onclick="startSync($('code').value)">Connect</button></div>`;
+  return `<div class="card" id="synccard"><h2>📱 ⇄ 💻 Syncing is on</h2><p class="muted" id="syncline" role="status">${esc(syncLine())}</p>
+  ${fold('add','➕ Add another device',`<div class="qr">${qr()}</div><p class="muted">Scan with your phone camera, or send yourself the link. Keep it private: anyone who has it can see and change your data.</p><div class="btns"><button class="btn tonal" onclick="shareLink()">Share link</button><button class="btn tonal" onclick="copyText(code,'Code copied.')">Copy code</button></div>`)}
+  <div class="btns"><button class="btn" onclick="sync()">Sync now</button><button class="btn tonal" onclick="unlink()">Unlink</button></div>
+  <p class="muted">${esc(syncNote)}</p></div>`;
+}
+/* FIRST-TIME GUIDE */
+let step=0,joining=false;
+function markWelcomed(){try{localStorage.setItem(KEY+'-welcomed','1')}catch(e){}}
+function closeWelcome(){$('welcome')?.remove()}
+function finishWelcome(){markWelcomed();closeWelcome();tab='today';render()}
+function saveName(){const v=$('wname')?.value.trim();if(v)set('name',v)}
+function showWelcome(n){
+  step=n;let box=$('welcome');
+  if(!box){box=document.createElement('div');box.id='welcome';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');document.body.appendChild(box)}
+  const pages=[
+    `<div class="big">👋</div><h2>Welcome to My Day</h2><p class="muted">Your planner, tracker and reading corner. Setting up takes a minute.</p><input id="wname" aria-label="Your name" placeholder="What should I call you?"><button class="btn wide" onclick="saveName();showWelcome(1)">Next</button><button class="btn tonal wide" onclick="joining=true;showWelcome(3)">I already use it on another device</button>`,
+    `<div class="big">🎨</div><h2>Pick a look</h2><div class="swatches">${COLORS.map(([v,l,h])=>`<button class="${!skin&&color===v?'on':''}" onclick="setColor('${v}');showWelcome(1)"><i style="background:${h}"></i>${l}</button>`).join('')}</div><div class="skins">${skinButtons(';showWelcome(1)')}</div><button class="btn wide" onclick="showWelcome(2)">Next</button>`,
+    `<div class="big">🧭</div><h2>Where things are</h2><ul class="tour"><li><b>Today</b>: your habits, to-dos and daily read</li><li><b>Grow</b>: reading, upskilling, internship</li><li><b>Calendar</b>: your dates and events</li><li><b>Fitness</b>: gym and weight</li><li><b>YouTube</b>: video targets</li><li><b>Vision</b>: what you’re working towards</li><li><b>⚙️</b>: themes, habits, sync and backup</li></ul><button class="btn wide" onclick="showWelcome(3)">Next</button>`,
+    `<div class="big">${code?'🎉':'🔗'}</div><h2>${code?'Devices linked!':joining?'Connect this device':'One last thing'}</h2>${code?'<p class="muted">Changes now travel between your devices by themselves. To add another, open ⚙️ Settings.</p>':joining?`<p class="muted">On your other device open ⚙️ Settings → Add another device, then paste the code here.</p><input id="wcode" aria-label="Sync code" placeholder="Paste code"><button class="btn tonal wide" onclick="startSync($('wcode').value).then(ok=>ok&&showWelcome(3))">Connect</button>`:`<p class="muted">Want the same data on your phone and laptop? You can also do this later in ⚙️ Settings.</p><button class="btn tonal wide" onclick="startSync().then(()=>showWelcome(3))">✨ Start syncing</button>`}${installed()?'':installEvent?'<button class="btn tonal wide" onclick="installApp();showWelcome(3)">Install as an app</button>':'<p class="muted">To install: open your browser menu and choose “Install app”.</p>'}<button class="btn wide" onclick="finishWelcome()">Let’s go</button>`];
+  box.innerHTML=`<div class="sheet">${pages[n]}<div class="dots">${pages.map((_,i)=>`<i class="${i===n?'on':''}"></i>`).join('')}</div><button class="skip" onclick="finishWelcome()">Skip</button></div>`;
+}
+function openSync(){go('settings');$('synccard')?.scrollIntoView({block:'start'})}
+(function start(){
+  if(!D.ui&&(local('skin')||(local('color')&&local('color')!=='orange')||(local('theme')&&local('theme')!=='system'))){D.ui={v:{theme:local('theme')||'system',color:local('color')||'orange',skin:local('skin')},t:1};save()}
+  loadUI();
+  try{const v=JSON.parse(sessionStorage.getItem(KEY+'-view'));if(v&&(TABS[v.tab]||v.tab==='settings')){tab=v.tab;bview=v.bview||'now';reading=Number.isInteger(v.reading)&&LIB[v.reading]?v.reading:null}}catch(e){}
+  const fresh=!local('welcomed')&&!code&&!Object.keys(D).length;
+  applyTheme();render();
+  if(!pairFromLink()){if(fresh)showWelcome(0);sync()}
+})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
