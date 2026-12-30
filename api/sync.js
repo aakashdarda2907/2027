@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
   if (!url || !token) return res.status(503).json({ error: 'Database not connected' });
   if (req.method !== 'POST') return res.status(405).end();
 
-  const { code, data, rev } = req.body || {};
+  const { code, data, rev, check, device, remove } = req.body || {};
   if (typeof code !== 'string' || code.length < 12 || (data !== undefined && (!data || typeof data !== 'object'))) {
     return res.status(400).json({ error: 'Bad request' });
   }
@@ -26,13 +26,28 @@ module.exports = async (req, res) => {
     return (await r.json()).result;
   };
 
+  // Who is linked: written only about once a minute per device, to stay well inside the free plan.
+  const devices = async () => {
+    if (device && typeof device.id === 'string') {
+      await redis(['HSET', key + ':dev', device.id.slice(0, 40), JSON.stringify({ name: String(device.name).slice(0, 40), seen: Date.now() })]);
+    }
+    if (typeof remove === 'string') await redis(['HDEL', key + ':dev', remove]);
+    if (!device && !remove) return {};
+    const flat = (await redis(['HGETALL', key + ':dev'])) || [];
+    const list = [];
+    for (let i = 0; i < flat.length; i += 2) list.push({ id: flat[i], ...JSON.parse(flat[i + 1]) });
+    return { devices: list, now: Date.now() };
+  };
+
   try {
+    if (check) return res.status(200).json({ found: (await redis(['EXISTS', key])) === 1 });
+    const extra = await devices();
     if (!data) {
       const current = await redis(['GET', key + ':rev']);
-      if (current && current === rev) return res.status(200).json({ rev: current, same: true });
+      if (current && current === rev) return res.status(200).json({ rev: current, same: true, ...extra });
       const raw = (await redis(['GET', key])) || '{}';
       if (!current) await redis(['SET', key + ':rev', hash(raw)]);
-      return res.status(200).json({ rev: hash(raw), data: JSON.parse(raw) });
+      return res.status(200).json({ rev: hash(raw), data: JSON.parse(raw), ...extra });
     }
     const raw = (await redis(['GET', key])) || '{}';
     const merged = JSON.parse(raw);
@@ -41,8 +56,9 @@ module.exports = async (req, res) => {
       if (!merged[k] || data[k].t > merged[k].t) { merged[k] = data[k]; changed = true; }
     }
     const out = changed ? JSON.stringify(merged) : raw;
-    if (changed) await redis(['MSET', key, out, key + ':rev', hash(out)]);
-    res.status(200).json({ rev: hash(out), data: merged });
+    // A brand-new code is saved even when empty, so another device can find it.
+    if (changed || Object.keys(merged).length === 0) await redis(['MSET', key, out, key + ':rev', hash(out)]);
+    res.status(200).json({ rev: hash(out), data: merged, ...extra });
   } catch (e) {
     res.status(500).json({ error: 'Sync failed' });
   }
