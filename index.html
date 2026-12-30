@@ -235,7 +235,7 @@ function today(){
   const d=day(),list=todos(),h=new Date().getHours(),habits=habitList();
   const total=list.length+habits.length,done=list.filter(t=>t.done).length+habits.filter(x=>get('habit:'+d+':'+x.id)).length;
   const pct=total?Math.round(done/total*100):0;
-  return (get('event:'+d)?`<div class="card banner special">⭐ Today: ${esc(get('event:'+d))}</div>`:'')+
+  return (installEvent?`<div class="card">${installButton()}</div>`:'')+(get('event:'+d)?`<div class="card banner special">⭐ Today: ${esc(get('event:'+d))}</div>`:'')+
   (get('more:'+addDays(d,-1))===false?`<div class="card banner flex">${ic('restaurant')}<span>Yesterday you didn't eat more. Add one extra bite today.</span></div>`:'')+
   `<div class="card summary"><div class="ring" style="--p:${pct}"><b>${pct}%</b></div>
   <div><p class="date">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><p class="headline">${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${esc(get('name','Aakash'))}</p><p class="muted">${done} of ${total} done today</p></div></div>
@@ -637,6 +637,12 @@ async function copyCode(){
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='myday-backup-'+day()+'.json';a.click()}
 async function restore(f){try{merge(JSON.parse(await f.text()));save();status='Backup restored';sync()}catch(e){status='That file could not be read'}render()}
 addEventListener('online',sync);
+let installEvent=null;
+const installed=()=>matchMedia('(display-mode: standalone)').matches;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;render()});
+addEventListener('appinstalled',()=>{installEvent=null;render()});
+function installApp(){if(!installEvent)return;installEvent.prompt();installEvent=null;render()}
+function installButton(){return installed()?'<p class="muted">Installed ✓</p>':installEvent?'<button class="btn wide" onclick="installApp()">Install My Day</button>':'<p class="muted">Use Chrome’s menu to install, as below.</p>'}
 function syncNow(){if(!code){status='Save a code first.';return render()}status='Syncing…';render();sync()}
 function backup(){
   const a=document.createElement('a');
@@ -687,8 +693,8 @@ function settings(){
   ${fold('help','If it says “Not synced”',`<ol><li>Check your internet.</li><li>Check that the database is connected and you redeployed.</li><li>Check that both devices have exactly the same code.</li></ol>`)}
   </div>
   <div class="card"><h2>Backup</h2><p class="muted">Download a copy once a month.</p><div class="btns"><button class="btn" onclick="backup()">Download backup</button><label class="btn tonal">Restore<input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label></div></div>
-  <div class="card"><h2>Install as an app</h2>
-  ${fold('android','Android phone',`<ol><li>Open your Vercel link in Chrome.</li><li>Tap <b>⋮</b> at the top right.</li><li>Tap <b>Add to Home screen</b>, then <b>Install</b>.</li></ol>`)}
+  <div class="card"><h2>Install as an app</h2>${installButton()}
+  ${fold('android','Android phone',`<ol><li>Open your Vercel link in Chrome.</li><li>Tap <b>⋮</b> at the top right.</li><li>Tap <b>Install app</b>. If you see <b>Add to Home screen</b>, tap it and choose <b>Install</b>.</li></ol>`)}
   ${fold('pc','Laptop',`<ol><li>Open your Vercel link in Chrome.</li><li>Click the install icon at the right of the address bar.</li><li>If there's no icon, open <b>⋮ → Cast, save and share → Install page as app</b>.</li></ol>`)}
   </div>
   <div class="card"><h2>Your data</h2><div class="btns"><button class="btn tonal" onclick="backup()">Download backup</button><label class="btn tonal">Restore backup<input type="file" accept=".json,application/json" hidden onchange="restore(this)"></label></div>
