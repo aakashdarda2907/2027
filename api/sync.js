@@ -1,4 +1,9 @@
 const crypto = require('crypto');
+const zlib = require('zlib');
+
+// Stored compressed to stay well inside the free bandwidth. Older plain JSON is still read.
+const pack = (s) => 'gz:' + zlib.gzipSync(s).toString('base64');
+const unpack = (s) => (!s ? '{}' : s.startsWith('gz:') ? zlib.gunzipSync(Buffer.from(s.slice(3), 'base64')).toString() : s);
 
 const hash = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
@@ -45,11 +50,11 @@ module.exports = async (req, res) => {
     if (!data) {
       const current = await redis(['GET', key + ':rev']);
       if (current && current === rev) return res.status(200).json({ rev: current, same: true, ...extra });
-      const raw = (await redis(['GET', key])) || '{}';
+      const raw = unpack(await redis(['GET', key]));
       if (!current) await redis(['SET', key + ':rev', hash(raw)]);
       return res.status(200).json({ rev: hash(raw), data: JSON.parse(raw), ...extra });
     }
-    const raw = (await redis(['GET', key])) || '{}';
+    const raw = unpack(await redis(['GET', key]));
     const merged = JSON.parse(raw);
     let changed = false;
     for (const k in data) {
@@ -57,8 +62,9 @@ module.exports = async (req, res) => {
     }
     const out = changed ? JSON.stringify(merged) : raw;
     // A brand-new code is saved even when empty, so another device can find it.
-    if (changed || Object.keys(merged).length === 0) await redis(['MSET', key, out, key + ':rev', hash(out)]);
-    res.status(200).json({ rev: hash(out), data: merged, ...extra });
+    if (changed || Object.keys(merged).length === 0) await redis(['MSET', key, pack(out), key + ':rev', hash(out)]);
+    // If this device was already up to date, there is nothing to send back.
+    res.status(200).json(rev === hash(raw) ? { rev: hash(out), ...extra } : { rev: hash(out), data: merged, ...extra });
   } catch (e) {
     res.status(500).json({ error: 'Sync failed' });
   }
