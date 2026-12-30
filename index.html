@@ -209,6 +209,12 @@ textarea{margin:4px 0 10px;resize:vertical}
 .tip{display:flex;gap:14px;align-items:center}.tip>i{font-style:normal;font-size:34px}.tip small{color:var(--soft);font-weight:700}.tip p{font-size:17px;font-weight:700;line-height:1.4}
 .rowhead{display:flex;justify-content:space-between;align-items:center}.points{list-style:none;counter-reset:p;margin-top:6px}.points li{counter-increment:p;display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.points li:last-child{border:0}.points li::before{content:counter(p);flex:none;width:24px;height:24px;border-radius:50%;background:var(--tint);color:var(--acc);font-size:12px;font-weight:800;display:grid;place-items:center}
 @media(min-width:900px){main>.feature,main>.pills,main>.goals,main>.libtop,main>.shelf,main>.quotes,main>.count,main>.empty{grid-column:1/-1}.goals{grid-template-columns:repeat(4,1fr)}.quotes{grid-template-columns:1fr 1fr}}
+.cover u{position:absolute;left:13px;bottom:22px;width:34px;height:34px;border-radius:50%;background:#ffffff2e;border:1px solid #ffffff55;display:grid;place-items:center;text-decoration:none;font-size:17px}.cover s{position:absolute;left:13px;right:8px;bottom:6px;text-decoration:none;font-size:9px;font-weight:700;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cover i{top:auto;bottom:24px}
+.todo .rowhead h2{margin:0}.todo small{color:var(--soft)}.tally{background:var(--tint);color:var(--acc);padding:6px 12px;border-radius:20px}
+.addbar{display:flex;gap:8px;align-items:center;margin:14px 0 6px;padding:5px 5px 5px 6px;border:1.5px solid var(--line);border-radius:18px;background:var(--bg)}.addbar:focus-within{border-color:var(--acc)}.addbar input{flex:1;min-width:0;border:0!important;background:none!important;outline:0!important}.addbar button{width:42px;height:42px;border-radius:14px;background:var(--acc);color:var(--card);display:grid;place-items:center;flex:none}
+.task{display:flex;align-items:center;gap:8px;margin-top:8px;padding:4px 6px 4px 12px;border-radius:16px;border:1px solid var(--line)}.task label{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}.task input{position:absolute;opacity:0;width:1px;height:1px}.task label i{width:26px;height:26px;border-radius:50%;border:2px solid var(--acc);display:grid;place-items:center;flex:none;color:transparent}.task label i svg{width:16px;height:16px;stroke-width:3}.task input:focus-visible+i{outline:2px solid var(--acc);outline-offset:2px}.task span{overflow-wrap:anywhere;font-weight:600}.task>button{width:36px;height:36px;color:var(--soft);display:grid;place-items:center;flex:none}
+.task.done{background:var(--mint);border-color:transparent}.task.done label i{background:var(--green);border-color:var(--green);color:var(--card)}.task.done span{text-decoration:line-through;color:var(--soft)}
+.nothing{text-align:center;color:var(--soft);padding:14px 0 4px}
 </style>
 </head>
 <body>
@@ -232,7 +238,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=37;
+const VERSION=38;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -355,6 +361,13 @@ function topicCard(){
 }
 
 /* TODAY */
+function todoCard(list){
+  const done=list.filter(t=>t.done).length,left=list.length-done;
+  return `<div class="card low todo"><div class="rowhead"><div><h2>Today’s tasks</h2><small>${!list.length?'A fresh page':left?left+' to go':'All done. Nice work 🎉'}</small></div>${list.length?`<b class="tally">${done}/${list.length}</b>`:''}</div>
+  ${list.length?`<div class="bar"><i style="width:${done/list.length*100}%"></i></div>`:''}
+  <form class="addbar" onsubmit="addTodo(event)"><input id="new" placeholder="What needs doing?" aria-label="New task" autocomplete="off" enterkeyhint="done"><button aria-label="Add task">${ic('add')}</button></form>
+  ${[...list].sort((a,b)=>!!a.done-!!b.done).map(t=>`<div class="task ${t.done?'done':''}"><label><input type="checkbox" ${t.done?'checked':''} onchange="tick('${t.k}')"><i>${ic('check')}</i><span>${esc(t.text)}</span></label><button aria-label="Delete task" onclick="remove('${t.k}')">${ic('close')}</button></div>`).join('')||'<p class="nothing">📝<br>Add your first task for today.</p>'}</div>`;
+}
 function today(){
   const d=day(),list=todos(),h=new Date().getHours(),habits=habitList();
   const total=list.length+habits.length,done=list.filter(t=>t.done).length+habits.filter(x=>get('habit:'+d+':'+x.id)).length;
@@ -365,9 +378,7 @@ function today(){
   <div><p class="date">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><p class="headline">${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${esc(get('name','Aakash'))}</p><p class="muted">${done} of ${total} done today</p></div></div>
   <div class="tiles">${habitButtons(d)}</div>
   ${readCard()}${practiceCard()}
-  <div class="card low"><h2>To-do</h2>
-  <form class="flex" onsubmit="addTodo(event)"><input id="new" placeholder="New task" aria-label="New task"><button class="btn">${ic('add')}Add</button></form>
-  ${list.map(t=>`<div class="item ${t.done?'done':''}"><input type="checkbox" aria-label="Done" ${t.done?'checked':''} onchange="tick('${t.k}')"><span>${esc(t.text)}</span><button class="icon" aria-label="Delete" onclick="remove('${t.k}')">${ic('close')}</button></div>`).join('')||'<p class="muted" style="padding-top:12px">No tasks yet.</p>'}</div>
+  ${todoCard(list)}
   <div class="card"><h2>Did you eat more than yesterday?</h2>${foodButtons(d)}</div>
   <p class="thought">${daily(THOUGHTS)}</p>`;
 }
@@ -713,6 +724,9 @@ const fontSize=()=>{try{return +localStorage.getItem('myday-font')||17}catch(e){
 function resize(d){try{localStorage.setItem('myday-font',Math.min(24,Math.max(15,fontSize()+d)))}catch(e){}render()}
 function findBooks(v){query=v;document.querySelectorAll('[data-name]').forEach(e=>e.style.display=e.dataset.name.includes(v.toLowerCase())?'':'none')}
 function openShort(s,i){shelf=s;openGuide(i)}
+const EMBLEMS=[[/friend|people|charisma|talk|like|captivate|communicat|convers|small talk/i,'🤝'],[/money|rich|invest|\$100|millionaire|wealth/i,'💰'],[/habit|compound/i,'🔁'],[/focus|deep|distract|dopamine|minimal|indistract/i,'🎯'],[/happi|comfort|hygge|joy/i,'😊'],[/quiet|now|calm|still|mind|breath/i,'🧘'],[/sleep/i,'🌙'],[/start|lean|business|offer/i,'🚀'],[/think|grow|good|will/i,'🧠'],[/ikigai|why|meaning|purpose/i,'🌸'],[/give|take|difference|negotia/i,'⚖️']];
+const emblem=t=>(EMBLEMS.find(([r])=>r.test(t))||[0,['📘','✨','💡','🌱','⭐','🔑'][t.length%6]])[1];
+const authorOf=t=>{for(const [,list] of SHELVES){const b=list.find(x=>x[0]===t);if(b)return b[1]}return ''};
 function libraryView(){
   const want=filt<0?null:GOALS[filt][1];
   const rows=LIB.map(([t],i)=>({t,done:read(i),p:at(i),go:`openRead(${i})`}));
@@ -722,7 +736,7 @@ function libraryView(){
   return `<div class="libtop"><input aria-label="Search books" placeholder="🔍  Search ${rows.length} books" value="${esc(query)}" oninput="findBooks(this.value)">
   <div class="chips">${['All','Favourite person','Get rich','Beat distractions','Grow big'].map((n,i)=>`<button class="${i-1===filt?'on':''}" aria-pressed="${i-1===filt}" onclick="filt=${i-1};render()">${n}</button>`).join('')}</div>
   <p class="muted">${finished} finished · ${rows.filter(r=>!r.done&&r.p).length} in progress</p></div>
-  <div class="shelf">${rows.filter(r=>!want||want.includes(r.t)).map(r=>`<button class="bk" data-name="${esc(r.t.toLowerCase())}" ${r.t.toLowerCase().includes(query.toLowerCase())?'':'style="display:none"'} onclick="${r.go}"><span class="cover" style="--h:${hue(r.t)}">${esc(r.t)}${r.done?'<i>✓</i>':''}</span><span class="meter"><i style="width:${r.done?100:r.p*20}%"></i></span><small>${r.done?'Finished':r.short?'Quick guide':r.p?'Page '+(r.p+1)+' of 5':'Not started'}</small></button>`).join('')}</div>`;
+  <div class="shelf">${rows.filter(r=>!want||want.includes(r.t)).map(r=>`<button class="bk" data-name="${esc(r.t.toLowerCase())}" ${r.t.toLowerCase().includes(query.toLowerCase())?'':'style="display:none"'} onclick="${r.go}"><span class="cover" style="--h:${hue(r.t)}">${esc(r.t)}<u>${emblem(r.t)}</u><s>${esc(authorOf(r.t))}</s>${r.done?'<i>✓</i>':''}</span><span class="meter"><i style="width:${r.done?100:r.p*20}%"></i></span><small>${r.done?'Finished':r.short?'Quick guide':r.p?'Page '+(r.p+1)+' of 5':'Not started'}</small></button>`).join('')}</div>`;
 }
 function savedView(){
   const list=savedLines(),q=k=>k.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
