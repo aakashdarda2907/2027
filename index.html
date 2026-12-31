@@ -239,6 +239,12 @@ textarea{margin:4px 0 10px;resize:vertical}
 .spotlight{border-radius:24px;padding:24px 22px;background:var(--bg2);color:var(--ink2);box-shadow:0 14px 30px #0003;position:relative;overflow:hidden;margin-bottom:8px}.spotlight::before{content:"“";position:absolute;right:6px;top:-46px;font:700 210px/1 Georgia,serif;color:var(--pop);opacity:.35}
 .spotlight>small{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;border-bottom:3px solid var(--pop);padding-bottom:4px}.spotlight h2{position:relative;font:700 34px/1.12 Georgia,"Noto Serif",serif;color:inherit;margin:18px 0 12px;text-wrap:balance}.spotlight>p{font-size:15px;line-height:1.6;opacity:.93}
 .cover.own img{width:100%;height:100%;object-fit:cover;display:block}.mycover{display:flex;gap:10px;align-items:center;margin:8px 0}.mycover .cover{width:44px;flex:none}
+.sec{font-size:13px;margin:4px 4px 8px;color:var(--soft)}.feature:has(+.sec) strong{font-size:23px;line-height:1.2}
+.habits .tile{position:relative;transition:transform .12s}.habits .tile:active{transform:scale(.95)}
+.habits .tile::after{content:"";position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);font:800 12px/18px sans-serif;text-align:center}
+.habits .tile.on::after{content:"✓";background:var(--green);border-color:var(--green);color:var(--card)}
+.readnow .rn{display:flex;gap:14px;align-items:center;margin-bottom:14px}.readnow .rn>.cover{width:76px;flex:none}.readnow .rn>div{min-width:0}.readnow small{color:var(--acc);font-weight:800}.readnow h2{margin:4px 0}.readnow p{margin:0;font-size:13px;color:var(--soft)}
+.food h2{font-size:15px}.food .seg button{height:44px}
 .from{display:flex;gap:12px;align-items:center;margin:18px 0 4px;font-size:12px}.from .cover{width:52px;flex:none}.next{width:100%;margin-top:10px;padding:8px;color:inherit;font-weight:800;font-size:13px}
 .acts{display:flex;gap:8px;margin-top:14px}.acts button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);color:inherit;font-size:12px;font-weight:800}.acts button:first-child{background:var(--ink2);border-color:var(--ink2);color:var(--bg2)}.acts button:last-child{margin-left:auto}
 .quotes{display:grid;gap:14px}.idea-card{border-radius:18px;padding:16px;background:var(--bg2);color:var(--ink2);box-shadow:0 6px 16px #0002}.idea-card header{display:flex;gap:14px;align-items:center;padding:0;margin:0}.idea-card header .cover{width:58px;flex:none;box-shadow:3px 4px 10px #0004}.idea-card header>div{min-width:0}.idea-card h3{font:700 20px/1.2 Georgia,"Noto Serif",serif;color:inherit;margin:0 0 6px}.idea-card small{font-size:11px;font-weight:700;opacity:.8}.idea-card details{margin-top:12px;font-size:14px;line-height:1.55}.idea-card summary{font-weight:800;font-size:12px}.from .cover .ct,.from .cover .by,.idea-card .cover .ct,.idea-card .cover .by{display:none}
@@ -266,7 +272,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=44;
+const VERSION=45;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -402,12 +408,12 @@ function today(){
   const pct=total?Math.round(done/total*100):0;
   return (installEvent?`<div class="card">${installButton()}</div>`:'')+(get('event:'+d)?`<div class="card banner special">⭐ Today: ${esc(get('event:'+d))}</div>`:'')+
   (get('more:'+addDays(d,-1))===false?`<div class="card banner flex">${ic('restaurant')}<span>Yesterday you didn't eat more. Add one extra bite today.</span></div>`:'')+
-  `<div class="card summary"><div class="ring" style="--p:${pct}"><b>${pct}%</b></div>
-  <div><p class="date">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><p class="headline">${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${esc(get('name','Aakash'))}</p><p class="muted">${done} of ${total} done today</p></div></div>
-  <div class="tiles">${habitButtons(d)}</div>
-  ${readCard()}${practiceCard()}
+  hero(new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}),`${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${esc(get('name','Aakash'))}`,
+    !total?'Add a task to start your day':done===total?'Everything done. Enjoy your evening 🎉':done+' of '+total+' done · '+(total-done)+' to go',pct)+
+  `<h2 class="sec">Daily habits</h2><div class="tiles habits">${habitButtons(d)}</div>
   ${todoCard(list)}
-  <div class="card"><h2>Did you eat more than yesterday?</h2>${foodButtons(d)}</div>
+  ${readCard()}${practiceCard()}
+  <div class="card food"><h2>Ate more than yesterday?</h2>${foodButtons(d)}</div>
   <p class="thought">${daily(THOUGHTS)}</p>`;
 }
 
@@ -724,7 +730,7 @@ function nextBook(){
 function startRead(i){tab='books';openBook=null;openRead(i);render()}
 function readCard(){
   const i=nextBook(),p=at(i),got=today_();
-  return `<div class="card" style="border:2px solid var(--acc);background:var(--tint)"><p class="muted">${got>=2?'Done for today ✓':'Today’s read: '+got+' of 2 pages'}</p><h2>${LIB[i][0]}</h2><p>Page ${p+1} of 5: ${LIB[i][1][p].chapter[0]}</p><button class="btn wide ${got>=2?'tonal':''}" onclick="startRead(${i})">${got>=2?'Read more':'Read'}</button><div class="week7">${[6,5,4,3,2,1,0].map(n=>{const d=addDays(day(),-n);return `<i class="${get('pages:'+d)?'on':''}">${'SMTWTFS'[new Date(d+'T12:00').getDay()]}</i>`}).join('')}</div><p class="muted">🔥 ${streakDays()} day streak</p></div>`;
+  return `<div class="card readnow"><div class="rn">${cover(LIB[i][0])}<div><small>${got>=2?'Done for today ✓':'Today’s read · '+got+' of 2 pages'}</small><h2>${LIB[i][0]}</h2><p>Page ${p+1} of 5: ${LIB[i][1][p].chapter[0]}</p></div></div><button class="btn wide ${got>=2?'tonal':''}" onclick="startRead(${i})">${got>=2?'Read more':'Read'}</button><div class="week7">${[6,5,4,3,2,1,0].map(n=>{const d=addDays(day(),-n);return `<i class="${get('pages:'+d)?'on':''}">${'SMTWTFS'[new Date(d+'T12:00').getDay()]}</i>`}).join('')}</div><p class="muted">🔥 ${streakDays()} day streak</p></div>`;
 }
 const dueIdea=()=>savedLines().find(k=>{const r=get('rev:'+k,{n:0});return r.n<3&&(r.d||addDays(day(new Date(D[k].t)),3))<=day()});
 function review(used){const k=dueIdea();if(!k)return;const n=get('rev:'+k,{n:0}).n+(used?1:0);set('rev:'+k,{n,d:addDays(day(),used?[3,14,45,90][n]:3)})}
