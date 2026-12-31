@@ -254,7 +254,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=40;
+const VERSION=41;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -448,6 +448,7 @@ function youtube(){
 }
 /* VISION: your own board and goals are loaded on the device from a private file, never stored in the code */
 let vview='goals';
+const MYBOARD={"id":"builtin","motto":"Enjoy the process. Stay happy. Live with purpose.","footer":"Make the good things enjoyable, and you will keep doing them. Sleep 11 PM · Wake 7 AM","cards":[{"e":"📚","t":"5K on StudyPalz","s":"Upload every week, love it","h":190,"moon":false,"box":[45.03,23.86,2.15,1.52]},{"e":"💼","t":"PPO from Barclays","s":"Behaviour first. Calm, curious, reliable.","h":215,"moon":false,"box":[91.13,23.86,2.15,1.52]},{"e":"💪","t":"75 kg, strong","s":"Gym 5 days a week, 1 hour","h":355,"moon":false,"box":[45.03,40.97,2.15,1.52]},{"e":"🎓","t":"9.5+ CGPA","s":"Learn well, stay consistent","h":220,"moon":false,"box":[91.13,40.97,2.15,1.52]},{"e":"🎥","t":"Aakash Darda: 200 subs","s":"25+ videos, at least 2 a month","h":40,"moon":false,"box":[45.03,58.27,2.15,1.52]},{"e":"💻","t":"TechPalz: 500 subs","s":"Grow it with patience","h":205,"moon":false,"box":[91.13,58.27,2.15,1.52]},{"e":"🚀","t":"Upskill daily","s":"7:30–8:30 AM. One skill at a time.","h":145,"moon":false,"box":[45.03,75.48,2.15,1.52]},{"e":"🎯","t":"Focus & self-control","s":"No distractions. Clear mind.","h":270,"moon":false,"box":[91.13,75.48,2.15,1.52]},{"e":"⌚","t":"WHOOP band","s":"Track sleep and recovery","h":20,"moon":true,"box":[31.32,91.16,1.61,1.14]},{"e":"💰","t":"3 channels earning","s":"Rs 30K every month","h":150,"moon":true,"box":[61.83,91.16,1.61,1.14]},{"e":"📈","t":"Rs 2L+ portfolio","s":"Save, invest, grow","h":250,"moon":true,"box":[92.34,91.16,1.61,1.14]}]};
 const boardLocal=()=>{const s=stored('board',''),i=s.indexOf('\n');return i<0?{id:'',img:''}:{id:s.slice(0,i),img:s.slice(i+1)}};
 const saveBoard=(id,img)=>keep('board',id+'\n'+img);
 let boardBusy=false;
@@ -472,7 +473,7 @@ function shrink(file){
 async function loadVision(input){
   const f=input.files[0];if(!f)return;
   try{
-    const old=get('vision',null),id=Date.now().toString(36);let v,img;
+    const old=get('vision',null)||MYBOARD,id=Date.now().toString(36);let v,img;
     if(/^image\//.test(f.type)){img=await shrink(f);v={id,motto:old?.motto||'',footer:old?.footer||'',cards:(old?.cards||[]).map(c=>({...c,box:null}))}}
     else{const x=JSON.parse(await f.text());if(x.type!=='myday-vision'||!Array.isArray(x.cards)||!/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(x.image))throw 0;img=x.image;v={id,motto:x.motto||'',footer:x.footer||'',cards:x.cards}}
     saveBoard(id,img);if(boardLocal().id!==id)throw 0;
@@ -482,9 +483,9 @@ async function loadVision(input){
 }
 const pickVision=label=>`<label class="btn tonal wide filebtn">${label}<input type="file" accept=".json,application/json,image/*" onchange="loadVision(this)"></label>`;
 function vision(){
-  const v=get('vision',null);
+  const v=get('vision',null)||MYBOARD;
   if(!v)return `<div class="card empty"><p>🌠</p><h2>Add your vision board</h2><p class="muted">Choose your vision file, or any picture of your board. It stays on your own devices and your private sync.</p>${pickVision('Choose file')}</div>`;
-  const cards=v.cards||[],n=cards.filter((_,i)=>get('vb:'+i)).length,img=boardLocal().id===v.id?boardLocal().img:'';
+  const cards=v.cards||[],n=cards.filter((_,i)=>get('vb:'+i)).length,img=v.id==='builtin'?'vision.jpg':boardLocal().id===v.id?boardLocal().img:'';
   const card=(c,i)=>{const on=!!get('vb:'+i);return `<button role="checkbox" aria-checked="${on}" class="goal ${on?'on':''}" style="--h:${+c.h||200}" onclick="set('vb:${i}',${!on})"><i>${esc(c.e)}</i><b>${esc(c.t)}</b><small>${esc(c.s)}</small><em>${on?'✓ Achieved':'Tap when done'}</em></button>`};
   const list=moon=>cards.map((c,i)=>!c.moon===!moon?card(c,i):'').join('');
   const view=cards.length?vview:'board';
