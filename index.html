@@ -250,6 +250,7 @@ textarea{margin:4px 0 10px;resize:vertical}
 details input[aria-label=Note],details input[aria-label=Date]{width:100%;margin-top:8px}
 .entry{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.entry input{width:24px;height:24px;flex:none;accent-color:var(--green)}.entry i{font-style:normal;font-size:20px}.entry div{flex:1;min-width:0}.entry b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entry small{color:var(--soft);font-size:11px}.entry strong.in{color:var(--green)}.entry button{color:var(--soft);padding:4px}.entry.done{opacity:.6}
 @media(min-width:900px){main>.flow{grid-column:1/-1}}
+.drops{display:flex;justify-content:space-between;margin:10px 0 12px}.drops i{font-style:normal;font-size:24px;filter:grayscale(1);opacity:.25;transition:.25s}.drops i.on{filter:none;opacity:1;transform:scale(1.12)}
 .from{display:flex;gap:12px;align-items:center;margin:18px 0 4px;font-size:12px}.from .cover{width:52px;flex:none}.next{width:100%;margin-top:10px;padding:8px;color:inherit;font-weight:800;font-size:13px}
 .acts{display:flex;gap:8px;margin-top:14px}.acts button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);color:inherit;font-size:12px;font-weight:800}.acts button:first-child{background:var(--ink2);border-color:var(--ink2);color:var(--bg2)}.acts button:last-child{margin-left:auto}
 .quotes{display:grid;gap:14px}.idea-card{border-radius:18px;padding:16px;background:var(--bg2);color:var(--ink2);box-shadow:0 6px 16px #0002}.idea-card header{display:flex;gap:14px;align-items:center;padding:0;margin:0}.idea-card header .cover{width:58px;flex:none;box-shadow:3px 4px 10px #0004}.idea-card header>div{min-width:0}.idea-card h3{font:700 20px/1.2 Georgia,"Noto Serif",serif;color:inherit;margin:0 0 6px}.idea-card small{font-size:11px;font-weight:700;opacity:.8}.idea-card details{margin-top:12px;font-size:14px;line-height:1.55}.idea-card summary{font-weight:800;font-size:12px}.from .cover .ct,.from .cover .by,.idea-card .cover .ct,.idea-card .cover .by{display:none}
@@ -277,7 +278,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=48;
+const VERSION=49;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -445,6 +446,13 @@ function todoCard(list){
   <form class="addbar" onsubmit="addTodo(event)"><input id="new" placeholder="What needs doing?" aria-label="New task" autocomplete="off" enterkeyhint="done"><button aria-label="Add task">${ic('add')}</button></form>
   ${[...list].sort((a,b)=>!!a.done-!!b.done).map(t=>`<div class="task ${t.done?'done':''}"><label><input type="checkbox" ${t.done?'checked':''} onchange="tick('${t.k}')"><i>${ic('check')}</i><span>${esc(t.text)}</span></label><button aria-label="Delete task" onclick="remove('${t.k}')">${ic('close')}</button></div>`).join('')||'<p class="nothing">📝<br>Add your first task for today.</p>'}</div>`;
 }
+const GLASSES=8;
+function drink(n){const k='water:'+day();set(k,Math.max(0,Math.min(12,get(k,0)+n)))}
+function waterCard(){
+  const n=get('water:'+day(),0);
+  const msg=n===0?'Glow mission: start with one glass ✨':n<3?'Nice start. Your skin likes a hydrated you 🌱':n<6?'Going well. Keep that fresh feeling 💧':n<GLASSES?'Almost there, glow-getter. '+(GLASSES-n)+' to go ✨':'Goal done! Pair it with sleep and sunscreen for your glow 🌟';
+  return `<div class="card water"><h2>Water · ${n} of ${GLASSES} glasses</h2><p class="muted">${msg}</p><div class="drops" aria-hidden="true">${Array.from({length:GLASSES},(_,i)=>`<i class="${i<n?'on':''}">💧</i>`).join('')}</div><div class="btns"><button class="btn" onclick="drink(1)" ${n>=12?'disabled':''}>＋ 1 glass</button>${n?'<button class="btn tonal" onclick="drink(-1)">Undo one</button>':''}</div></div>`;
+}
 function today(){
   const d=day(),list=todos(),h=new Date().getHours(),habits=habitList();
   const total=list.length+habits.length,done=list.filter(t=>t.done).length+habits.filter(x=>get('habit:'+d+':'+x.id)).length;
@@ -454,6 +462,7 @@ function today(){
   `<div class="card summary"><div class="ring" style="--p:${pct}"><b>${pct}%</b></div>
   <div><p class="date">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><p class="headline">${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${esc(get('name','Aakash'))}</p><p class="muted">${done} of ${total} done today</p></div></div>
   <h2 class="sec">Daily habits</h2><div class="tiles habits">${habitButtons(d)}</div>
+  ${waterCard()}
   ${todoCard(list)}
   ${readCard()}${practiceCard()}
   <div class="card food"><h2>Ate more than yesterday?</h2>${foodButtons(d)}</div>
