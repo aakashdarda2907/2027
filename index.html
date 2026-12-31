@@ -254,7 +254,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=41;
+const VERSION=42;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -470,8 +470,10 @@ function shrink(file){
     img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.8))};
     img.onerror=no;img.src=url});
 }
+function restoreBoard(){set('vision',null);keep('board','');keep('boardup','');toast('✅ Your original board is back')}
 async function loadVision(input){
   const f=input.files[0];if(!f)return;
+  if(!confirm('Replace your vision board with “'+f.name+'”?')){input.value='';return}
   try{
     const old=get('vision',null)||MYBOARD,id=Date.now().toString(36);let v,img;
     if(/^image\//.test(f.type)){img=await shrink(f);v={id,motto:old?.motto||'',footer:old?.footer||'',cards:(old?.cards||[]).map(c=>({...c,box:null}))}}
@@ -490,6 +492,7 @@ function vision(){
   const list=moon=>cards.map((c,i)=>!c.moon===!moon?card(c,i):'').join('');
   const view=cards.length?vview:'board';
   return hero('Vision 2027',cards.length?n+' of '+cards.length+' achieved':'Your board',esc(v.motto),cards.length?n/cards.length*100:undefined)+
+  (v.id!=='builtin'?'<button class="btn wide" onclick="restoreBoard()">↩ Restore my original board</button>':'')+
   (cards.length?`<div class="pills">${[['goals','Goals'],['board','Poster']].map(([k,l])=>`<button class="${view===k?'on':''}" aria-pressed="${view===k}" onclick="vview='${k}';render()">${l}</button>`).join('')}</div>`:'')+
   (view==='goals'?`<div class="goals">${list(false)}</div>${cards.some(c=>c.moon)?`<h2 class="moon">🌙 Moonshots · dream big</h2><div class="goals">${list(true)}</div>`:''}${v.footer?`<p class="motto">${esc(v.footer)}</p>`:''}`
   :img?`<div class="board"><img src="${img}" alt="My vision board">${cards.map((c,i)=>{if(!c.box)return '';const on=!!get('vb:'+i),[l,t,w,h]=c.box.map(Number);return `<button role="checkbox" aria-checked="${on}" aria-label="${esc(c.t)}" class="tickbox ${on?'ok':''}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%">${on?'✔':''}</button>`.replace('>',` onclick="set('vb:${i}',${!on})">`)}).join('')}</div>`
