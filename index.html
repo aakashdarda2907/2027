@@ -214,10 +214,15 @@ textarea{margin:4px 0 10px;resize:vertical}
 .task{display:flex;align-items:center;gap:8px;margin-top:8px;padding:4px 6px 4px 12px;border-radius:16px;border:1px solid var(--line)}.task label{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}.task input{position:absolute;opacity:0;width:1px;height:1px}.task label i{width:26px;height:26px;border-radius:50%;border:2px solid var(--acc);display:grid;place-items:center;flex:none;color:transparent}.task label i svg{width:16px;height:16px;stroke-width:3}.task input:focus-visible+i{outline:2px solid var(--acc);outline-offset:2px}.task span{overflow-wrap:anywhere;font-weight:600}.task>button{width:36px;height:36px;color:var(--soft);display:grid;place-items:center;flex:none}
 .task.done{background:var(--mint);border-color:transparent}.task.done label i{background:var(--green);border-color:var(--green);color:var(--card)}.task.done span{text-decoration:line-through;color:var(--soft)}
 .nothing{text-align:center;color:var(--soft);padding:14px 0 4px}
-.cover{position:relative;aspect-ratio:2/3;display:flex;flex-direction:column;align-items:center;text-align:center;padding:15px 12px 10px 17px;border-radius:4px 12px 12px 4px;overflow:hidden;background:radial-gradient(120% 80% at 70% 62%,color-mix(in srgb,var(--pop) 26%,var(--bg2)),var(--bg2) 70%);color:var(--ink2);box-shadow:0 1px 2px #0004,6px 10px 20px #0003;transition:transform .15s}.bk:active .cover{transform:scale(.97)}
-.cover::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0006 0,#0001 5px,#fff5 7px,#0003 11px,transparent 16px),linear-gradient(115deg,#fff2,transparent 35%)}
-.cover .ct{font:700 15px/1.2 Georgia,"Noto Serif",serif;overflow-wrap:break-word;max-width:100%}.cover .rule{width:26px;height:2.5px;border-radius:2px;background:var(--pop);margin-top:8px;flex:none}.cover svg{flex:1;width:84%;min-height:0;margin:6px 0}
-.cover .by{font-size:8.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;line-height:1.3;min-height:11px;opacity:.9}.cover i{position:absolute;right:0;top:0;width:28px;height:28px;border-radius:0 0 0 14px;background:#fff;color:#1d7a46;display:grid;place-items:center;font-style:normal;font-weight:800}
+.cover{container-type:inline-size;position:relative;display:block;width:100%;aspect-ratio:2/3;border-radius:3px 10px 10px 3px;overflow:hidden;background:var(--bg2);color:var(--ink2);box-shadow:0 1px 2px #0005,7px 10px 18px #0003;text-align:center;transition:transform .15s}.bk:active .cover{transform:scale(.97)}
+.cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0005 0,#0001 3.5%,#fff5 5%,#0002 7.5%,transparent 11%),linear-gradient(115deg,#fff2,transparent 30%)}
+.cover svg{position:absolute;inset:0;width:100%;height:100%}.cover .ct{position:absolute;left:11%;right:8%;top:7%;font:700 11cqw/1.14 Georgia,"Noto Serif",serif;text-wrap:balance}.cover .ct.long{font-size:9.6cqw}.cover .ct.xlong{font-size:8.4cqw}
+.cover .by{position:absolute;left:11%;right:8%;bottom:2.5%;margin:auto;width:fit-content;max-width:84%;background:var(--bg2);border-radius:20px;padding:2px 6px;font-size:5.2cqw;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1.3;}
+.cover.big .ct{font-family:inherit;font-weight:800;text-transform:uppercase;text-align:left;letter-spacing:-.02em;font-size:13cqw;line-height:1.02;top:6%}.cover.big .ct.long{font-size:11cqw}.cover.big .ct.xlong{font-size:9.6cqw}
+.cover.foot .ct{top:auto;bottom:13%;font-size:12cqw;text-align:left}.cover.foot .ct.long{font-size:10cqw}.cover.foot .ct.xlong{font-size:8.6cqw}.cover.foot .by{margin-left:0;text-align:left}
+.cover.lean .ct{top:auto;bottom:12%;font-style:italic;font-weight:400;font-size:12.5cqw}.cover.lean .ct.long{font-size:10.5cqw}.cover.lean .ct.xlong{font-size:9cqw}
+.cover.band .ct{top:50%;left:0;right:0;transform:translateY(-50%);background:var(--bg2);padding:6% 9% 6% 12%;font-family:inherit;font-weight:800;border-block:1.5px solid var(--pop)}
+.cover i{position:absolute;right:0;top:0;width:24px;height:24px;border-radius:0 0 0 12px;background:#fff;color:#1d7a46;display:grid;place-items:center;font-style:normal;font-weight:800;z-index:2}
 .mhead{display:flex;align-items:center;gap:10px;text-align:center}.mhead div{flex:1}.mhead h2{margin:0;font-size:24px;font-weight:800}.mhead small{color:var(--soft)}.mhead button{width:42px;height:42px;border-radius:50%;background:var(--tint);color:var(--acc);font-size:22px}
 .mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 2px;margin:14px 0 8px;text-align:center}.mgrid small{font-size:10px;font-weight:700;color:var(--soft);text-transform:uppercase}
 .d{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:0}.d span{width:36px;max-width:100%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:radial-gradient(closest-side,var(--card) 78%,transparent 80%),conic-gradient(var(--green) calc(var(--f)*1%),var(--line) 0)}.d i{height:15px;font-style:normal;font-size:11px;line-height:15px}
@@ -231,6 +236,12 @@ textarea{margin:4px 0 10px;resize:vertical}
 .filebtn{position:relative;display:flex;align-items:center;justify-content:center;margin-top:12px;cursor:pointer}.filebtn input{position:absolute;opacity:0;inset:0;cursor:pointer}
 .moon{margin:18px 2px 10px}.motto{text-align:center;color:var(--soft);margin:14px 8px}.tickbox{position:absolute;display:grid;place-items:center;border-radius:3px;font-size:13px;line-height:1;padding:0}.tickbox::after{content:"";position:absolute;inset:-9px}.tickbox.ok{background:#1d7a46;color:#fff}
 @media(min-width:900px){main>.moon,main>.motto{grid-column:1/-1}}
+.spotlight{border-radius:24px;padding:24px 22px;background:var(--bg2);color:var(--ink2);box-shadow:0 14px 30px #0003;position:relative;overflow:hidden;margin-bottom:8px}.spotlight::before{content:"“";position:absolute;right:6px;top:-46px;font:700 210px/1 Georgia,serif;color:var(--pop);opacity:.35}
+.spotlight>small{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;border-bottom:3px solid var(--pop);padding-bottom:4px}.spotlight h2{position:relative;font:700 34px/1.12 Georgia,"Noto Serif",serif;color:inherit;margin:18px 0 12px;text-wrap:balance}.spotlight>p{font-size:15px;line-height:1.6;opacity:.93}
+.from{display:flex;gap:12px;align-items:center;margin:18px 0 4px;font-size:12px}.from .cover{width:52px;flex:none}.next{width:100%;margin-top:10px;padding:8px;color:inherit;font-weight:800;font-size:13px}
+.acts{display:flex;gap:8px;margin-top:14px}.acts button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);color:inherit;font-size:12px;font-weight:800}.acts button:first-child{background:var(--ink2);border-color:var(--ink2);color:var(--bg2)}.acts button:last-child{margin-left:auto}
+.quotes{display:grid;gap:14px}.idea-card{border-radius:18px;padding:16px;background:var(--bg2);color:var(--ink2);box-shadow:0 6px 16px #0002}.idea-card header{display:flex;gap:14px;align-items:center;padding:0;margin:0}.idea-card header .cover{width:58px;flex:none;box-shadow:3px 4px 10px #0004}.idea-card header>div{min-width:0}.idea-card h3{font:700 20px/1.2 Georgia,"Noto Serif",serif;color:inherit;margin:0 0 6px}.idea-card small{font-size:11px;font-weight:700;opacity:.8}.idea-card details{margin-top:12px;font-size:14px;line-height:1.55}.idea-card summary{font-weight:800;font-size:12px}.from .cover .ct,.from .cover .by,.idea-card .cover .ct,.idea-card .cover .by{display:none}
+h2.count{margin:18px 2px 10px!important}@media(min-width:900px){main>.spotlight,main>h2.count{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -254,7 +265,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=42;
+const VERSION=43;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -791,31 +802,89 @@ function resize(d){try{localStorage.setItem('myday-font',Math.min(24,Math.max(15
 function findBooks(v){query=v;document.querySelectorAll('[data-name]').forEach(e=>e.style.display=e.dataset.name.includes(v.toLowerCase())?'':'none')}
 function openShort(s,i){shelf=s;openGuide(i)}
 /* Book covers: original artwork drawn in code, matched to the book's topic */
-const PALETTES=[['#14315c','#fff3da','#ffb347','#5fa8d3'],['#7b2d3b','#ffeede','#ff9f80','#f6d365'],['#0f5444','#f0fbe9','#c8e65c','#56c596'],['#f4ead5','#26242e','#e0603a','#2f7f86'],['#36266b','#f4ecff','#ff8fc0','#8ec5ff'],['#f5c23c','#2b2016','#c2401f','#ffffff'],['#0d6676','#ecfcfb','#ffd27f','#7fe0cf'],['#202027','#f6f1e6','#7fd6ba','#f2a65a']];
-const star=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="I"/>`;
-const ART={
- people:'<path d="M8 20h50a9 9 0 0 1 9 9v20a9 9 0 0 1-9 9H30L16 70V58H8z" fill="A"/><path d="M92 46H52a9 9 0 0 0-9 9v16a9 9 0 0 0 9 9h22l13 11V80h5z" fill="B"/><g fill="I"><circle cx="24" cy="39" r="4"/><circle cx="38" cy="39" r="4"/><circle cx="52" cy="39" r="4"/></g>',
- money:[[20,62],[50,44],[80,26]].map(([x,y])=>Array.from({length:Math.round((92-y)/9)},(_,i)=>`<ellipse cx="${x}" cy="${88-i*9}" rx="13" ry="5.5" fill="A" stroke="B" stroke-width="1.5"/>`).join('')).join('')+'<path d="M8 46 38 30l16 6L88 8M74 8h15v15" fill="none" stroke="I" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>',
- loop:'<g fill="none" stroke-linecap="round" stroke-width="9"><path d="M22 50a28 28 0 0 1 50-17" stroke="A"/><path d="M78 50a28 28 0 0 1-50 17" stroke="B"/></g><path d="M80 24 79 45 60 37z" fill="A"/><path d="M20 76l1-21 19 8z" fill="B"/><circle cx="50" cy="50" r="9" fill="I"/>',
- focus:'<circle cx="46" cy="54" r="36" fill="A"/><circle cx="46" cy="54" r="25" fill="I"/><circle cx="46" cy="54" r="14" fill="B"/><circle cx="46" cy="54" r="4" fill="I"/><path d="M46 54 86 14" stroke="I" stroke-width="4" stroke-linecap="round"/><path d="m80 8 2 10 10 2-8 8-10-2-2-10z" fill="B"/>',
- joy:'<g stroke="A" stroke-width="4" stroke-linecap="round">'+Array.from({length:12},(_,i)=>`<path d="M50 6v11" transform="rotate(${i*30} 50 50)"/>`).join('')+'</g><circle cx="50" cy="50" r="25" fill="A"/><path d="M39 54q11 13 22 0M40 43h3M57 43h3" stroke="#26242e" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
- calm:'<circle cx="62" cy="34" r="17" fill="A"/><path d="M0 74 28 40l24 30 16-18 32 28v20H0z" fill="B"/><path d="M0 82q25-9 50 0t50 0v18H0z" fill="I" opacity=".85"/>',
- sleep:'<path d="M60 14a32 32 0 1 0 24 48A26 26 0 0 1 60 14z" fill="A"/>'+[[18,22,2.5],[30,8,1.8],[86,26,2],[14,64,1.8],[90,84,2.5]].map(a=>star(...a)).join('')+'<path d="M8 90q14-14 30-4 12-12 26-1 16-7 28 5v10H8z" fill="B"/>',
- rocket:'<path d="M50 6c18 14 20 38 12 56H38C30 44 32 20 50 6z" fill="I"/><circle cx="50" cy="33" r="9" fill="B"/><path d="M38 46 24 68l16-4zM62 46l14 22-16-4z" fill="A"/><path d="M40 64h20q-2 20-10 32-8-12-10-32z" fill="A"/>'+[[18,24,2],[82,18,2.5],[84,52,1.8]].map(a=>star(...a)).join(''),
- mind:'<path d="M50 8a30 30 0 0 1 17 55c-4 3-5 6-5 11H38c0-5-1-8-5-11A30 30 0 0 1 50 8z" fill="A"/><path d="M39 80h22M41 88h18" stroke="I" stroke-width="5" stroke-linecap="round"/><path d="M40 44l10 9 10-9M50 53v20" fill="none" stroke="#26242e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g stroke="B" stroke-width="3.5" stroke-linecap="round"><path d="M8 38h9M83 38h9M16 12l7 7M84 12l-7 7"/></g>',
- bloom:Array.from({length:8},(_,i)=>`<ellipse cx="50" cy="28" rx="11" ry="21" fill="${i%2?'B':'A'}" transform="rotate(${i*45} 50 50)"/>`).join('')+'<circle cx="50" cy="50" r="12" fill="I"/>',
- balance:'<path d="M50 14v70M30 88h40M16 26h68" stroke="I" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M16 26 4 54h24zM84 26 72 54h24z" fill="none" stroke="I" stroke-width="2"/><path d="M2 54a14 12 0 0 0 28 0z" fill="A"/><path d="M70 54a14 12 0 0 0 28 0z" fill="B"/><circle cx="50" cy="14" r="7" fill="A"/>',
- stairs:'<path d="M6 92V72h22V56h22V40h22V24h22v68z" fill="B"/><circle cx="17" cy="60" r="8" fill="I"/><path d="M83 24V4l15 6-15 7" fill="A" stroke="A" stroke-width="3" stroke-linejoin="round"/>',
- orbit:'<circle cx="50" cy="50" r="17" fill="A"/><g fill="none" stroke="I" stroke-width="1.8" opacity=".8"><ellipse cx="50" cy="50" rx="44" ry="18" transform="rotate(-24 50 50)"/><ellipse cx="50" cy="50" rx="34" ry="43" transform="rotate(32 50 50)"/></g><circle cx="12" cy="66" r="6" fill="B"/><circle cx="76" cy="18" r="4.5" fill="B"/>'
+/* Book covers: every book has its own artwork, colours and layout, drawn in code.
+   Canvas is 100x150. A=accent, I=ink, B=background. Layouts: top, big, foot, band, lean */
+const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const q=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
+const g=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const l=(d,s,w=2)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const tx=(x,y,s,t,f)=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="800" text-anchor="middle" font-family="Georgia,serif" fill="${f}">${t}</text>`;
+const rep=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const COVERS={
+'How to Win Friends and Influence People':['top','#14315c','#fff3da','#ffb347',()=>c(36,100,27,'A')+c(66,100,27,'#5fa8d3')+g('M51 78a27 27 0 0 1 0 44 27 27 0 0 1 0-44z','I')],
+'Atomic Habits':['big','#f4c534','#1d1a14','#c2401f',()=>rep(6,i=>q(8+i*14.5,138-(i+1)**2*2,11,(i+1)**2*2+6,i<5?'I':'A',2))+c(86,54,5,'A')],
+'The Power of Habit':['foot','#e8552d','#fff7ea','#ffd166',()=>'<g transform="translate(8 -6) scale(.84)">'+l('M50 48a30 30 0 1 1-27 17','I',8)+g('M10 60l15-14 9 20z','I')+c(50,78,11,'A')+rep(3,i=>c(35+i*15,22,4,i==2?'A':'I'))+'</g>'],
+'Deep Work':['top','#062c38','#e9fbff','#35d0c0',()=>rep(7,i=>q(0,58+i*13,100,13,`rgb(53 208 192/${.9-i*.13})`))+l('M50 58v62','I',1.5)+c(50,124,6,'I')+l('M42 118l-8-8M58 118l8-8','I',1)],
+'The Psychology of Money':['lean','#f3ead6','#20302a','#1f8a5f',()=>'<g transform="translate(7 -10) scale(.86)">'+g('M50 40c26 0 36 22 36 34 0 16-12 24-18 30l-2 18H40l-1-12H28l-2-14-10-3 8-17c0-20 10-36 26-36z','A')+c(52,70,17,'B')+tx(52,78,22,'₹','A')+'</g>'],
+'Ikigai':['top','#f7efe6','#3a2b33','#e2557b',()=>[[50,76,'#e2557b'],[33,97,'#f2a93b'],[67,97,'#3e9fb5'],[50,118,'#6aa56a']].map(([x,y,f])=>`<circle cx="${x}" cy="${y}" r="25" fill="${f}" opacity=".68"/>`).join('')+c(50,97,5,'B')],
+'The Richest Man in Babylon':['top','#7a4a17','#ffefc7','#f2b632',()=>c(74,66,10,'A')+rep(4,i=>q(14+i*9,126-(i+1)*13,72-i*18,13,i%2?'#d89a35':'A'))+q(45,87,10,13,'B')+q(0,126,100,24,'#59340d')],
+'Mindset':['foot','#5b2a86','#fdf2ff','#ffcf4d',()=>g('M22 92c-14-8-12-34 4-38 0-18 28-26 38-10 18-4 30 18 18 30 4 16-18 24-28 14-10 12-30 12-32 4z','A')+l('M50 92V52M50 70l-12-10M50 62l13-9M50 80l15-6','B',3)+l('M36 22c10-12 26-6 22 6','I',1.5)],
+'The Charisma Myth':['top','#1a1024','#fdeeff','#ff5fa2',()=>rep(16,i=>`<path d="M50 98L46 40h8z" fill="${i%2?'#7b2cbf':'#ff5fa2'}" transform="rotate(${i*22.5} 50 98)" opacity=".8"/>`)+c(50,98,17,'I')+c(50,98,8,'B')],
+'The Millionaire Fastlane':['big','#111317','#ffffff','#ff3d2e',()=>g('M42 62h16l38 88H4z','#2a2f38')+rep(4,i=>q(49-i*.8,68+i*22,2+i*1.6,11+i*3,'I'))+l('M8 70h22M2 82h20M80 74h18','A',3)],
+'Think and Grow Rich':['top','#0d3b2e','#f7eecb','#e9b949',()=>c(50,82,24,'A')+rep(9,i=>`<path d="M50 48v-10" stroke="#e9b949" stroke-width="3" transform="rotate(${-100+i*25} 50 82)"/>`)+l('M50 130V82M50 112c-14 0-20-8-22-16 14-2 22 6 22 16M50 102c12 0 19-8 21-16-13-1-21 6-21 16','I',3)],
+'The 7 Habits of Highly Effective People':['top','#f1efe9','#17324d','#d9822b',()=>rep(7,i=>q(14+i*4,128-i*11,72-i*8,8,i%2?'I':'A',1))+c(50,50,3,'A')],
+'Emotional Intelligence':['foot','#0f4c5c','#fef6e4','#ff8552',()=>g('M50 90C20 70 16 46 30 38c10-6 18 0 20 8z','A')+g('M50 90c30-20 34-44 20-52-10-6-18 0-20 8z','I')+l('M50 46v44','B',2)+l('M38 56h8M56 54l8 6M56 66h10','B',2)],
+'Start with Why':['top','#ffffff','#111111','#e63946',()=>c(50,100,38,'#f3c4c8')+c(50,100,26,'#ee8b93')+c(50,100,14,'A')+tx(50,106,17,'?','B')],
+'Crucial Conversations':['top','#9d1c1c','#fff1e0','#ffc145',()=>g('M6 56h54v34H30l-16 14V90H6z','A')+g('M94 86H42v32h28l16 14v-14h8z','I')+tx(33,81,24,'!','B')+rep(3,i=>c(56+i*12,102,3,'B'))],
+'The Courage to Be Disliked':['big','#ffd23f','#161616','#161616',()=>rep(12,i=>c(16+(i%4)*23,66+(i/4|0)*24,8,'#c99a12'))+c(39,90,8,'I')+rep(5,i=>c(86-i*6,104+i*7,0,'I'))+l('M39 100v26M39 108l-10 8M39 108l10 8M39 126l-7 12M39 126l7 12','I',3)],
+'Rich Dad Poor Dad':['top','#1f3d2b','#f5f0dc','#d4af37',()=>q(12,58,36,72,'A')+q(52,88,36,42,'#8fa596')+rep(8,i=>q(17+(i%2)*16,66+(i/2|0)*15,10,8,'B'))+rep(4,i=>q(57+(i%2)*16,96+(i/2|0)*15,10,8,'B'))+l('M8 130h84','I',2)],
+'Quiet':['lean','#dfe7ea','#27363d','#7d98a1',()=>c(64,56,16,'#fbfcfc')+c(72,50,14,'B')+g('M0 120q30-30 55-8t45-10v48H0z','A')+l('M24 108v-14','I',1.5)+c(24,91,4,'I')],
+'Nonviolent Communication':['top','#f6e7d8','#43302b','#c8553d',()=>g('M50 132C14 108 8 82 24 72c12-7 22 0 26 10 4-10 14-17 26-10 16 10 10 36-26 60z','A')+l('M20 56q15-10 30 0t30 0','I',2.5)],
+'Difficult Conversations':['band','#264653','#fdf8ec','#e76f51',()=>g('M0 0h58L38 60l18 24-16 66H0z','A')+g('M100 0H66L46 60l18 24-16 66h52z','#2a9d8f')],
+'Tiny Habits':['foot','#c9f0c4','#173a22','#2f9e57',()=>l('M50 100V66','A',4)+g('M50 76C30 78 22 64 22 54c18-2 28 8 28 22zM50 68c2-20 14-28 28-26 0 16-12 26-28 26z','A')+g('M22 100h56v6H22z','I')+rep(3,i=>c(30+i*20,28+i%2*8,2,'I'))],
+'How to Talk to Anyone':['big','#ff6b6b','#fff9f0','#2b2d42',()=>g('M14 58h60a10 10 0 0 1 10 10v30a10 10 0 0 1-10 10H46l-24 24v-24h-8a10 10 0 0 1-10-10V68a10 10 0 0 1 10-10z','I')+tx(44,94,26,'Hi!','A')],
+'The Like Switch':['top','#2541b2','#ffffff','#ffd60a',()=>q(22,62,56,70,'I',28)+c(50,90,21,'A')+l('M41 90l7 7 13-14','B',5)],
+'Captivate':['top','#120e1f','#f4eefc','#9b5de5',()=>g('M6 98q44-40 88 0-44 40-88 0z','I')+c(50,98,17,'A')+c(50,98,8,'B')+c(56,92,3,'I')+rep(5,i=>l(`M${22+i*14} ${74-(2-Math.abs(i-2))*5}v-9`,'A',2))],
+'Supercommunicators':['band','#ff9f1c','#10243e','#2ec4b6',()=>rep(21,i=>q(3+i*4.6,30-Math.abs(Math.sin(i*.9))*20,2.6,4+Math.abs(Math.sin(i*.9))*40,'I',1.3))+rep(21,i=>q(3+i*4.6,122-Math.abs(Math.cos(i*.7))*16,2.6,4+Math.abs(Math.cos(i*.7))*32,'A',1.3))],
+'The Millionaire Next Door':['top','#a8dadc','#1d3557','#e63946',()=>g('M22 94l28-26 28 26v38H22z','I')+g('M16 96l34-32 34 32-5 5-29-27-29 27z','A')+q(43,108,14,24,'B')+q(28,100,10,10,'#ffd166')+q(62,100,10,10,'B')+q(0,132,100,18,'#457b5f')],
+'The Science of Getting Rich':['foot','#1b1b3a','#f8f1d4','#f4b942',()=>rep(3,i=>`<ellipse cx="50" cy="58" rx="38" ry="14" fill="none" stroke="#f8f1d4" stroke-width="1" transform="rotate(${i*60} 50 58)"/>`)+c(50,58,11,'A')+c(12,58,3,'A')+c(69,26,3,'A')+c(69,90,3,'A')],
+'The Almanack of Naval Ravikant':['lean','#ece5d8','#1c1c1c','#b08d57',()=>c(50,58,34,'I')+rep(4,i=>`<circle cx="50" cy="58" r="${28-i*7}" fill="none" stroke="#b08d57" stroke-width="1"/>`)+l('M50 24v68M16 58h68','A',.8)+g('M50 40l6 18-6 18-6-18z','A')],
+'The Intelligent Investor':['top','#e9e4d4','#14213d','#2a6f4f',()=>[[12,96,30],[27,84,26],[42,100,22],[57,72,36],[72,62,30]].map(([x,y,h],i)=>l(`M${x+5} ${y-10}v${h+20}`,'I',1)+q(x,y,10,h,i==2?'#b23a48':'A')).join('')+l('M6 136h88','I',1)],
+'Indistractable':['big','#3d348b','#ffffff','#f7b801',()=>g('M50 52l34 12v30c0 24-20 38-34 46-14-8-34-22-34-46V64z','A')+l('M34 92l12 13 22-26','B',7)+l('M2 60l10 6M98 58l-10 7M4 118l10-5M96 116l-9-6','I',2.5)],
+'Dopamine Nation':['top','#ff006e','#ffffff','#ffbe0b',()=>rep(5,i=>c(50,100,40-i*8,['#8338ec','#3a86ff','#00f5d4','#ffbe0b','#fff'][i]))+c(50,100,3,'B')],
+'The Compound Effect':['foot','#003049','#fdf0d5','#f77f00',()=>rep(5,i=>c(12+i*8+i*i*4,96-i*i*3.4,3+i*i*1.15,i<4?'I':'A'))],
+'The Magic of Thinking Big':['big','#4cc9f0','#0b132b','#0b132b',()=>c(78,58,9,'#ffd60a')+g('M-6 150L44 66l24 40 12-18 28 62z','I')+g('M44 66l-12 20 8-3 5 7 6-8 6 3z','#fff')+l('M44 66V50l11 4-11 5','I',1.8)],
+'Digital Minimalism':['top','#fafafa','#111111','#111111',()=>`<rect x="33" y="62" width="34" height="66" rx="6" fill="none" stroke="#111" stroke-width="2"/>`+c(50,94,5,'A')+l('M44 120h12','I',2)],
+'Willpower':['band','#b5179e','#ffffff','#ffd166',()=>g('M58 2L24 62h18L34 108l46-70H58l14-36z','A')+rep(5,i=>q(12+i*16,120,12,18,i<4?'I':'none',2))],
+"So Good They Can't Ignore You":['big','#0b0b0f','#f7f7f2','#ffd60a',()=>'<g transform="translate(7 24) scale(.86)">'+g('M38 30h24l30 120H8z','#4a4420')+c(50,32,9,'A')+g('M50 94l7 14 15 2-11 11 3 15-14-7-14 7 3-15-11-11 15-2z','A')+'</g>'],
+'$100M Offers':['top','#06d6a0','#062a22','#062a22',()=>g('M22 74l24-14h32v34L52 134z','I')+c(68,71,4,'A')+c(68,71,4,'#06d6a0')+tx(48,104,24,'$','#06d6a0')+l('M70 70c14-16 24-8 20 6','I',1.2)],
+'The Fine Art of Small Talk':['foot','#ffc8dd','#3d0c3a','#d6336c',()=>[[18,30],[56,44]].map(([x,y])=>g(`M${x} ${y}h28v22a14 14 0 0 1-28 0z`,'I')+l(`M${x+28} ${y+5}c12 0 12 16-1 17`,'I',3)+l(`M${x+9} ${y-7}q-6-7 1-14M${x+19} ${y-7}q-6-7 1-14`,'A',2)).join('')+q(8,92,84,3,'A')],
+'Never Split the Difference':['band','#f8f9fa','#111111','#d00000',()=>q(0,0,50,150,'#111')+q(50,0,50,150,'#d00000')+l('M20 30h14M66 30h14M73 23v14','#fff',4)+c(50,124,12,'B')+tx(50,130,17,'?','I')],
+'Give and Take':['top','#fefae0','#283618','#bc6c25',()=>l('M22 82a30 30 0 0 1 52-4','A',7)+g('M82 70l-2 22-18-11z','A')+l('M78 112a30 30 0 0 1-52 4','I',7)+g('M18 124l2-22 18 11z','I')],
+'The Next Conversation':['lean','#22577a','#f1faee','#80ed99',()=>g('M10 24h52v34H34L20 72V58H10z','I')+g('M36 68h54v36h-8v14L68 104H36z','A')+rep(3,i=>c(52+i*12,86,3.5,'B'))],
+'I Will Teach You to Be Rich':['big','#ff7b00','#ffffff','#14213d',()=>rep(3,i=>`<g transform="rotate(${-14+i*12} 50 130)">`+q(20,66+i*5,60,38,['#fff','#ffd166','#14213d'][i],5)+q(27,76+i*5,11,8,'#e5a100',2)+'</g>')],
+'The Little Book of Common Sense Investing':['top','#264653','#f1faee','#e9c46a',()=>`<circle cx="50" cy="100" r="30" fill="#e9c46a"/>`+['M50 100V70A30 30 0 0 1 79 93z','M50 100l29-7A30 30 0 0 1 66 126z','M50 100l16 26a30 30 0 0 1-32-1z'].map((d,i)=>g(d,['#e76f51','#2a9d8f','#f4a261'][i])).join('')+c(50,100,11,'B')],
+"Let's Talk Money":['band','#f72585','#ffffff','#ffd60a',()=>rep(20,i=>tx(10+(i%4)*27,18+(i/4|0)*30,15,'₹',i%3?'#ffffff55':'#ffd60a'))],
+'The Lean Startup':['top','#e0fbfc','#293241','#ee6c4d',()=>l('M50 62a38 38 0 1 1-37 30','I',3)+g('M7 96l5-14 9 12z','I')+g('M50 74c13 8 15 28 8 44H42c-7-16-5-36 8-44z','A')+c(50,92,5,'B')+g('M42 108l-9 16 11-6zM58 108l9 16-11-6z','I')],
+'Thanks for the Feedback':['foot','#fdfcdc','#00425a','#f07167',()=>rep(5,i=>g(`M${14+i*18} 30l4 8 9 1-6 7 2 9-9-5-9 5 2-9-6-7 9-1z`,i<4?'A':'#d9d6bd'))+l('M18 80h64M18 92h50M18 68h56','I',3)],
+'Daring Greatly':['big','#d62828','#fff4e6','#fcbf49',()=>l('M0 112h100','I',1.5)+c(52,66,6,'I')+l('M52 74v22M52 78L28 68M52 78l24-12M52 96l-8 16M52 96l10 16','I',3.5)+l('M6 130q44 16 88 0','A',2)],
+'Emotional Agility':['top','#3a0ca3','#f8f7ff','#4cc9f0',()=>l('M2 134C30 140 12 96 44 100s8-48 34-42','A',7)+c(78,58,8,'I')+rep(3,i=>c(18+i*26,70+i*22,3,'I'))],
+'The Happiness Advantage':['foot','#ffbe0b','#3a1d00','#fb5607',()=>c(50,60,30,'#fff3b0')+c(40,52,4,'I')+c(60,52,4,'I')+l('M34 66q16 18 32 0','I',4.5)+g('M50 8l9 14H41z','A')],
+'The How of Happiness':['top','#80ed99','#10451d','#ffffff',()=>c(50,100,34,'A')+g('M50 100V66a34 34 0 1 1-33 42z','#ffbe0b')+g('M50 100l-33 8a34 34 0 0 1 33-42z','I')+tx(66,103,13,'40%','#10451d')],
+'The Power of Now':['lean','#0a1128','#f5f3f4','#fca311',()=>rep(5,i=>`<circle cx="50" cy="60" r="${10+i*9}" fill="none" stroke="#fca311" stroke-width="${2-i*.35}" opacity="${1-i*.18}"/>`)+c(50,60,6,'A')],
+'The Art of Happiness':['top','#9b2226','#ffe8c2','#ee9b00',()=>rep(10,i=>`<ellipse cx="50" cy="90" rx="7" ry="24" fill="#ee9b00" opacity=".85" transform="rotate(${-81+i*18} 50 118)"/>`)+c(50,118,9,'I')+l('M18 134h64','I',2)],
+'Stumbling on Happiness':['big','#ade8f4','#03045e','#ff477e',()=>`<g transform="rotate(22 50 92)">`+c(50,62,10,'I')+l('M50 74v30M50 80l-20-10M50 80l20 8M50 104l-18 20M50 104l22 8','I',5)+'</g>'+q(62,132,26,10,'A',3)],
+'The Comfort Book':['top','#ffd7ba','#4a2c2a','#e07a5f',()=>g('M26 94h44v20a20 20 0 0 1-20 20h-4a20 20 0 0 1-20-20z','A')+l('M70 100c16 0 14 22-3 22','A',5)+l('M38 84q-8-9 0-18M50 84q-8-11 0-24M62 84q-8-9 0-18','I',2.5)],
+'Flow':['band','#0077b6','#ffffff','#90e0ef',()=>rep(11,i=>l(`M-5 ${8+i*14}q18-18 36 0t36 0t38 0`,i%2?'#90e0ef':'#caf0f8',4))],
+'The Little Book of Hygge':['foot','#3d2c2e','#ffe5b4','#ff9f1c',()=>c(50,52,32,'#6b4a2f')+q(42,58,16,40,'I',2)+g('M50 24c10 12 10 24 0 28-10-4-10-16 0-28z','A')+l('M50 52v6','B',1.5)],
+'10% Happier':['big','#e5e5e5','#14213d','#fca311',()=>tx(50,106,44,'10%','I')+q(14,116,72,9,'#bbb',4.5)+q(14,116,9,9,'A',4.5)],
+'Eat That Frog':['top','#70e000','#143601','#ffffff',()=>g('M14 112c0-26 16-34 36-34s36 8 36 34c0 16-16 22-36 22s-36-6-36-22z','#38b000')+c(30,78,13,'#38b000')+c(70,78,13,'#38b000')+c(30,77,8,'A')+c(70,77,8,'A')+c(31,78,4,'I')+c(69,78,4,'I')+l('M30 108q20 14 40 0','I',3)],
+'The One Thing':['big','#000000','#ffffff','#ffd60a',()=>tx(50,132,100,'1','A')],
+'Essentialism':['top','#f5f5f0','#222222','#e85d04',()=>l('M22 96c-8-30 40-32 36-6s36-20 24 16-46-4-52 12 36 26 30 0-44 4-26-20 30 14 12 26','#999',.9)+c(50,132,9,'A')],
+'Make Time':['band','#5e60ce','#ffffff','#ffd166',()=>c(50,42,30,'I')+l('M50 42V22M50 42l16 8','B',4)+rep(12,i=>`<path d="M50 16v4" stroke="#5e60ce" stroke-width="2" transform="rotate(${i*30} 50 42)"/>`)+g('M34 112h32l-14 17 14 17H34l14-17z','A')],
+'Getting Things Done':['foot','#ffffff','#0b3954','#087e8b',()=>rep(4,i=>q(16,18+i*24,16,16,i<3?'A':'#dce6e8',4)+(i<3?l(`M20 ${26+i*24}l3 4 6-7`,'#fff',2.5):'')+q(40,23+i*24,46-i*5,5,i<3?'I':'#dce6e8',2.5))],
+"Man's Search for Meaning":['lean','#2b2d42','#edf2f4','#ffb703',()=>g('M42 0h16l20 96H22z','#4a4e69')+c(50,30,7,'A')+l('M50 12v-8M36 30h-8M64 30h8M40 20l-5-5M60 20l5-5','A',1.5)+l('M0 70h100M0 84h100M14 60v36M32 60v36M68 60v36M86 60v36','#8d99ae',.8)],
+'The Alchemist':['top','#e76f00','#2b1400','#ffd166',()=>c(50,78,17,'A')+g('M0 126q28-36 56-4 20-24 44-6v34H0z','#a44a00')+g('M0 140q40-24 100 0v10H0z','I')+g('M66 106l10-18 10 18z','I')],
+'Grit':['big','#495057','#ffffff','#ff922b',()=>g('M0 150V118l28-12 12-30 22-8 14-22 24-6v110z','#212529')+c(44,64,6,'A')+l('M44 70l8 14M46 76l16-6M52 84l-10 10M52 84l10 8','A',3.5)],
+'Thinking, Fast and Slow':['top','#f1faee','#1d3557','#e63946',()=>q(0,62,50,88,'A')+q(50,62,50,88,'I')+g('M30 76L14 108h11l-6 28 24-40H31l8-20z','#fff')+l('M75 104a3 3 0 1 1 1 1 8 8 0 1 1 7-10 14 14 0 1 1-16-9 20 20 0 1 1-10 26','#f1faee',3)]
 };
-const TOPICS=[[/sleep/i,'sleep'],[/money|rich|invest|\$100|millionaire|wealth|psychology of/i,'money'],[/habit|compound|atomic/i,'loop'],[/focus|deep|distract|dopamine|minimal/i,'focus'],[/friend|people|charisma|talk|like|captivat|communicat|convers/i,'people'],[/happi|comfort|hygge|joy/i,'joy'],[/quiet|power of now|calm|still|breath|mindful/i,'calm'],[/start|lean|business|offer|zero to/i,'rocket'],[/think|mind|brain|will/i,'mind'],[/ikigai|why|meaning|purpose/i,'bloom'],[/give|take|difference|negotia|influence/i,'balance'],[/grow|grit|obstacle|edge|success|win|career/i,'stairs']];
-const hashOf=t=>[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
-const authorOf=t=>{for(const [,list] of SHELVES){const b=list.find(x=>x[0]===t);if(b)return b[1]}return ''};
+const AUTHORS={'The Charisma Myth':'Olivia Fox Cabane','The Millionaire Fastlane':'MJ DeMarco','How to Talk to Anyone':'Leil Lowndes','The Like Switch':'Jack Schafer','Captivate':'Vanessa Van Edwards','Supercommunicators':'Charles Duhigg','The Millionaire Next Door':'Stanley and Danko','The Science of Getting Rich':'Wallace Wattles','The Almanack of Naval Ravikant':'Eric Jorgenson','The Intelligent Investor':'Benjamin Graham','Indistractable':'Nir Eyal','Dopamine Nation':'Anna Lembke','The Compound Effect':'Darren Hardy','The Magic of Thinking Big':'David Schwartz','Digital Minimalism':'Cal Newport','Willpower':'Baumeister and Tierney',"So Good They Can't Ignore You":'Cal Newport','$100M Offers':'Alex Hormozi','The Fine Art of Small Talk':'Debra Fine','Never Split the Difference':'Chris Voss','Give and Take':'Adam Grant','The Next Conversation':'Jefferson Fisher','I Will Teach You to Be Rich':'Ramit Sethi','The Little Book of Common Sense Investing':'John Bogle',"Let's Talk Money":'Monika Halan','The Lean Startup':'Eric Ries'};
+const authorOf=t=>{for(const [,list] of SHELVES){const b=list.find(x=>x[0]===t);if(b&&b[1])return b[1]}return AUTHORS[t]||''};
+const lookOf=t=>COVERS[t]||['top','#2b3a55','#fff','#f2a65a',()=>c(50,100,26,'A')];
+const paint=(svg,bg,ink,acc)=>svg.replace(/(fill|stroke)="([ABI])"/g,(m,k,x)=>`${k}="${{A:acc,B:bg,I:ink}[x]}"`);
 function cover(t,done){
-  const h=hashOf(t),[bg,ink,a,b]=PALETTES[h%PALETTES.length];
-  const topic=(TOPICS.find(([r])=>r.test(t))||[0,['orbit','stairs','bloom','mind','calm'][(h>>>5)%5]])[1];
-  const art=ART[topic].replace(/fill="([ABI])"|stroke="([ABI])"/g,(m,f,s)=>(f?'fill':'stroke')+'="'+{A:a,B:b,I:ink}[f||s]+'"');
-  return `<span class="cover" style="--bg2:${bg};--ink2:${ink};--pop:${a}"><span class="ct" style="${t.length>30?'font-size:13px':''}">${esc(t)}</span><span class="rule"></span><svg viewBox="0 0 100 100" aria-hidden="true">${art}</svg><span class="by">${esc(authorOf(t))}</span>${done?'<i>✓</i>':''}</span>`;
+  const [layout,bg,ink,acc,art]=lookOf(t);
+  return `<span class="cover ${layout}" style="--bg2:${bg};--ink2:${ink};--pop:${acc}"><svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${paint(art(),bg,ink,acc)}</svg><span class="ct ${t.length>30?'xlong':t.length>18?'long':''}" ${Math.max(...t.split(' ').map(w=>w.length))>12?`style="font-size:${t.length>16?7:8.4}cqw"`:''}>${esc(t)}</span><span class="by">${esc(authorOf(t))}</span>${done?'<i>✓</i>':''}</span>`;
 }
 function libraryView(){
   const want=filt<0?null:GOALS[filt][1];
@@ -827,10 +896,32 @@ function libraryView(){
   <p class="muted">${finished} finished · ${rows.filter(r=>!r.done&&r.p).length} in progress</p></div>
   <div class="shelf">${rows.filter(r=>!want||want.includes(r.t)).map(r=>`<button class="bk" data-name="${esc(r.t.toLowerCase())}" ${r.t.toLowerCase().includes(query.toLowerCase())?'':'style="display:none"'} onclick="${r.go}">${cover(r.t,r.done)}<span class="meter"><i style="width:${r.done?100:r.p*20}%"></i></span><small>${r.done?'Finished':r.short?'Quick guide':r.p?'Page '+(r.p+1)+' of 5':'Not started'}</small></button>`).join('')}</div>`;
 }
+/* SAVED IDEAS: one up front to act on today, the rest as posters in their book's colours */
+let spot=0;
+const ideaParts=k=>{const {text,book}=D[k].v,i=k.startsWith('quote:read:')?text.indexOf('. '):-1;return {book,head:i>0?text.slice(0,i):text,body:i>0?text.slice(i+2):''}};
+const ideaStyle=book=>{const [,bg,ink,acc]=lookOf(book);return `--bg2:${bg};--ink2:${ink};--pop:${acc}`};
+function ideaTask(k){const {head,book}=ideaParts(k);set('todo:'+Date.now(),{text:head+' ('+book+')'});toast('Added to today’s tasks ✓')}
+function wrapText(x,t,max){const out=[];let line='';for(const w of t.split(' ')){const n=line?line+' '+w:w;if(x.measureText(n).width>max&&line){out.push(line);line=w}else line=n}out.push(line);return out}
+async function shareIdea(k){
+  const {head,body,book}=ideaParts(k),[,bg,ink,acc,art]=lookOf(book),cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const x=cv.getContext('2d');
+  x.fillStyle=bg;x.fillRect(0,0,1080,1350);x.fillStyle=acc;x.fillRect(90,110,140,14);
+  let y=270;x.fillStyle=ink;x.font='bold 92px Georgia,serif';for(const s of wrapText(x,head,900)){x.fillText(s,90,y);y+=108}
+  y+=24;x.font='46px Georgia,serif';for(const s of wrapText(x,body,900).slice(0,Math.max(0,Math.floor((790-y)/66)))){x.fillText(s,90,y);y+=66}
+  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 150" width="320" height="480" >${paint(art(),bg,ink,acc)}</svg>`);
+  try{await img.decode();x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=40;x.shadowOffsetY=18;x.fillStyle=bg;x.fillRect(670,780,320,480);x.restore();x.drawImage(img,670,780,320,480)}catch(e){}
+  x.fillStyle=ink;x.font='bold 40px sans-serif';let by=1190;const names=wrapText(x,book,500);by-=(names.length-1)*50;for(const s of names){x.fillText(s,90,by);by+=50}
+  x.font='32px sans-serif';x.fillText(authorOf(book),90,by+4);
+  cv.toBlob(async b=>{const f=new File([b],'idea.png',{type:'image/png'});
+    if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='idea.png';a.click();toast('Picture saved to downloads')}});
+}
 function savedView(){
   const list=savedLines(),q=k=>k.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
   if(!list.length)return `<div class="card empty"><p>🔖</p><h2>No saved ideas yet</h2><p class="muted">While reading, tap “Save” under an idea and it will wait for you here.</p><button class="btn" onclick="bview='lib';render()">Browse the library</button></div>`;
-  return `<p class="muted count">${list.length} saved idea${list.length>1?'s':''}</p><div class="quotes">${list.map((k,i)=>`<figure class="quote" style="--h:${[14,150,215,265,340][i%5]}"><blockquote>${esc(D[k].v.text)}</blockquote><figcaption><span>${esc(D[k].v.book)}</span><button onclick="copyText(D['${q(k)}'].v.text,'Idea copied.');toast('Idea copied')">Copy</button><button onclick="if(confirm('Remove this idea?'))set('${q(k)}',null)">Remove</button></figcaption></figure>`).join('')}</div>`;
+  const n=(new Date(day()+'T12:00').getDate()+spot)%list.length,top=list[n],t=ideaParts(top);
+  const acts=k=>`<div class="acts"><button onclick="ideaTask('${q(k)}')">＋ Do it today</button><button onclick="shareIdea('${q(k)}')">↗ Share</button><button aria-label="Remove idea" onclick="if(confirm('Remove this idea?'))set('${q(k)}',null)">✕</button></div>`;
+  return `<article class="spotlight" style="${ideaStyle(t.book)}"><small>Your idea for today</small><h2>${esc(t.head)}</h2>${t.body?`<p>${esc(t.body)}</p>`:''}<div class="from">${cover(t.book)}<span><b>${esc(t.book)}</b><br>${esc(authorOf(t.book))}</span></div>${acts(top)}${list.length>1?'<button class="next" onclick="spot++;render()">Show me another →</button>':''}</article>
+  ${list.length>1?`<h2 class="count">Your collection · ${list.length}</h2><div class="quotes">${list.filter(k=>k!==top).map(k=>{const p=ideaParts(k);return `<article class="idea-card" style="${ideaStyle(p.book)}"><header>${cover(p.book)}<div><h3>${esc(p.head)}</h3><small>${esc(p.book)}</small></div></header>${p.body?`<details><summary>Why it matters</summary><p>${esc(p.body)}</p></details>`:''}${acts(k)}</article>`}).join('')}</div>`:''}`;
 }
 function books(){
   if(reading!==null)return pageView();
