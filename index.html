@@ -82,9 +82,9 @@ header,main{max-width:980px}
 header{padding:34px 24px 14px}
 main{padding:8px 24px;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
 main>*{margin:0!important;min-width:0}
-main[data-tab=today]{grid-template-rows:repeat(5,auto) 1fr}
+main[data-tab=today]{grid-template-rows:repeat(11,auto) 1fr}
 main[data-tab=today]>*{grid-column:1}
-main[data-tab=today]>.low{grid-column:2;grid-row:1/span 7}
+main[data-tab=today]>.low{grid-column:2;grid-row:1/span 12}
 main[data-tab=gym]>.card{grid-column:1/-1}
 main[data-tab=youtube]{grid-template-columns:repeat(3,1fr)}
 main[data-tab=weight]>.low{grid-column:2;grid-row:2/span 2}
@@ -239,7 +239,7 @@ textarea{margin:4px 0 10px;resize:vertical}
 .spotlight{border-radius:24px;padding:24px 22px;background:var(--bg2);color:var(--ink2);box-shadow:0 14px 30px #0003;position:relative;overflow:hidden;margin-bottom:8px}.spotlight::before{content:"“";position:absolute;right:6px;top:-46px;font:700 210px/1 Georgia,serif;color:var(--pop);opacity:.35}
 .spotlight>small{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;border-bottom:3px solid var(--pop);padding-bottom:4px}.spotlight h2{position:relative;font:700 34px/1.12 Georgia,"Noto Serif",serif;color:inherit;margin:18px 0 12px;text-wrap:balance}.spotlight>p{font-size:15px;line-height:1.6;opacity:.93}
 .cover.own img{width:100%;height:100%;object-fit:cover;display:block}.mycover{display:flex;gap:10px;align-items:center;margin:8px 0}.mycover .cover{width:44px;flex:none}
-.sec{font-size:13px;margin:4px 4px 8px;color:var(--soft)}.feature:has(+.sec) strong{font-size:23px;line-height:1.2}
+.sec{font-size:13px;margin:4px 4px 8px;color:var(--soft)}
 .habits .tile{position:relative;transition:transform .12s}.habits .tile:active{transform:scale(.95)}
 .habits .tile::after{content:"";position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);font:800 12px/18px sans-serif;text-align:center}
 .habits .tile.on::after{content:"✓";background:var(--green);border-color:var(--green);color:var(--card)}
@@ -272,7 +272,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=45;
+const VERSION=46;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -408,9 +408,9 @@ function today(){
   const pct=total?Math.round(done/total*100):0;
   return (installEvent?`<div class="card">${installButton()}</div>`:'')+(get('event:'+d)?`<div class="card banner special">⭐ Today: ${esc(get('event:'+d))}</div>`:'')+
   (get('more:'+addDays(d,-1))===false?`<div class="card banner flex">${ic('restaurant')}<span>Yesterday you didn't eat more. Add one extra bite today.</span></div>`:'')+
-  hero(new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}),`${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${esc(get('name','Aakash'))}`,
-    !total?'Add a task to start your day':done===total?'Everything done. Enjoy your evening 🎉':done+' of '+total+' done · '+(total-done)+' to go',pct)+
-  `<h2 class="sec">Daily habits</h2><div class="tiles habits">${habitButtons(d)}</div>
+  `<div class="card summary"><div class="ring" style="--p:${pct}"><b>${pct}%</b></div>
+  <div><p class="date">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><p class="headline">${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${esc(get('name','Aakash'))}</p><p class="muted">${done} of ${total} done today</p></div></div>
+  <h2 class="sec">Daily habits</h2><div class="tiles habits">${habitButtons(d)}</div>
   ${todoCard(list)}
   ${readCard()}${practiceCard()}
   <div class="card food"><h2>Ate more than yesterday?</h2>${foodButtons(d)}</div>
