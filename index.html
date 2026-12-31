@@ -238,6 +238,7 @@ textarea{margin:4px 0 10px;resize:vertical}
 @media(min-width:900px){main>.moon,main>.motto{grid-column:1/-1}}
 .spotlight{border-radius:24px;padding:24px 22px;background:var(--bg2);color:var(--ink2);box-shadow:0 14px 30px #0003;position:relative;overflow:hidden;margin-bottom:8px}.spotlight::before{content:"“";position:absolute;right:6px;top:-46px;font:700 210px/1 Georgia,serif;color:var(--pop);opacity:.35}
 .spotlight>small{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;border-bottom:3px solid var(--pop);padding-bottom:4px}.spotlight h2{position:relative;font:700 34px/1.12 Georgia,"Noto Serif",serif;color:inherit;margin:18px 0 12px;text-wrap:balance}.spotlight>p{font-size:15px;line-height:1.6;opacity:.93}
+.cover.own img{width:100%;height:100%;object-fit:cover;display:block}.mycover{display:flex;gap:10px;align-items:center;margin:8px 0}.mycover .cover{width:44px;flex:none}
 .from{display:flex;gap:12px;align-items:center;margin:18px 0 4px;font-size:12px}.from .cover{width:52px;flex:none}.next{width:100%;margin-top:10px;padding:8px;color:inherit;font-weight:800;font-size:13px}
 .acts{display:flex;gap:8px;margin-top:14px}.acts button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);color:inherit;font-size:12px;font-weight:800}.acts button:first-child{background:var(--ink2);border-color:var(--ink2);color:var(--bg2)}.acts button:last-child{margin-left:auto}
 .quotes{display:grid;gap:14px}.idea-card{border-radius:18px;padding:16px;background:var(--bg2);color:var(--ink2);box-shadow:0 6px 16px #0002}.idea-card header{display:flex;gap:14px;align-items:center;padding:0;margin:0}.idea-card header .cover{width:58px;flex:none;box-shadow:3px 4px 10px #0004}.idea-card header>div{min-width:0}.idea-card h3{font:700 20px/1.2 Georgia,"Noto Serif",serif;color:inherit;margin:0 0 6px}.idea-card small{font-size:11px;font-weight:700;opacity:.8}.idea-card details{margin-top:12px;font-size:14px;line-height:1.55}.idea-card summary{font-weight:800;font-size:12px}.from .cover .ct,.from .cover .by,.idea-card .cover .ct,.idea-card .cover .by{display:none}
@@ -265,7 +266,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=43;
+const VERSION=44;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -707,7 +708,8 @@ let sx=0,sy=0;document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX
 document.addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-sx,y=e.changedTouches[0].clientY-sy;if(tab==='books'&&reading!==null&&Math.abs(x)>70&&Math.abs(x)>2*Math.abs(y))flip(x<0?1:-1)});
 function pageView(){const i=reading,[t,P]=LIB[i],p=at(i);
   return `<div class="card reader full"><div class="toc">${P.map((x,n)=>`<button class="item ${n===p?'on':''}" onclick="jump(${n})">${n+1}. ${x.chapter[0]}</button>`).join('')}</div><div class="topbar"><button class="btn tonal" onclick="reading=null;openBook=null;render()">‹ Library</button></div>
-  <p class="muted">${t}. Page ${p+1} of 5 · ${today_()>=2?'Done for today ✓':today_()+' of 2 today'} · 🔥 ${streakDays()}</p><progress max="5" value="${p+1}"></progress>${readerSettings()}
+  <p class="muted">${t}. Page ${p+1} of 5 · ${today_()>=2?'Done for today ✓':today_()+' of 2 today'} · 🔥 ${streakDays()}</p><progress max="5" value="${p+1}"></progress>
+  <div class="mycover">${cover(t)}<button class="btn tonal" onclick="pickCover()">${ownCover(t)?'Change cover':'Use my own cover'}</button>${ownCover(t)?'<button class="btn tonal" onclick="dropCover()">Remove</button>':''}</div>${readerSettings()}
   <div class="leaf ${font}" style="font-size:${fontSize()}px;line-height:${space}">${P[p].chapter?`<h2>${P[p].chapter[0]}</h2><p class="idea">${P[p].chapter[1]}</p>`:''}${P[p].map(([a,b],n)=>`<h3>${p*3+n+1}. ${a}</h3><p>${b}</p><div class="btns"><button class="btn tonal" onclick="tryIdea(${n})">${get('try:'+day())?.text===a?'Trying today ✓':'Try this today'}</button><button class="btn tonal" onclick="saveIdea(${n})">${get('quote:read:'+t+':'+a)?'Saved ✓':'Save'}</button></div>`).join('')}</div>
   ${player(p)}</div>`;
 }
@@ -882,7 +884,19 @@ const AUTHORS={'The Charisma Myth':'Olivia Fox Cabane','The Millionaire Fastlane
 const authorOf=t=>{for(const [,list] of SHELVES){const b=list.find(x=>x[0]===t);if(b&&b[1])return b[1]}return AUTHORS[t]||''};
 const lookOf=t=>COVERS[t]||['top','#2b3a55','#fff','#f2a65a',()=>c(50,100,26,'A')];
 const paint=(svg,bg,ink,acc)=>svg.replace(/(fill|stroke)="([ABI])"/g,(m,k,x)=>`${k}="${{A:acc,B:bg,I:ink}[x]}"`);
+const ownKey=t=>KEY+'-cover:'+t;
+const ownCover=t=>{try{return localStorage.getItem(ownKey(t))}catch(e){return null}};
+function pickCover(){
+  const t=LIB[reading][0],f=document.createElement('input');f.type='file';f.accept='image/*';
+  f.onchange=async()=>{try{const b=await createImageBitmap(f.files[0]),c=document.createElement('canvas');c.width=360;c.height=540;
+    const k=Math.max(360/b.width,540/b.height);c.getContext('2d').drawImage(b,(360-b.width*k)/2,(540-b.height*k)/2,b.width*k,b.height*k);
+    localStorage.setItem(ownKey(t),c.toDataURL('image/jpeg',.82));render();toast('Cover added on this device')}catch(e){toast('Could not use that picture')}};
+  f.click();
+}
+function dropCover(){localStorage.removeItem(ownKey(LIB[reading][0]));render()}
 function cover(t,done){
+  const mine=ownCover(t);
+  if(mine)return `<span class="cover own"><img src="${mine}" alt="${esc(t)}">${done?'<i>✓</i>':''}</span>`;
   const [layout,bg,ink,acc,art]=lookOf(t);
   return `<span class="cover ${layout}" style="--bg2:${bg};--ink2:${ink};--pop:${acc}"><svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${paint(art(),bg,ink,acc)}</svg><span class="ct ${t.length>30?'xlong':t.length>18?'long':''}" ${Math.max(...t.split(' ').map(w=>w.length))>12?`style="font-size:${t.length>16?7:8.4}cqw"`:''}>${esc(t)}</span><span class="by">${esc(authorOf(t))}</span>${done?'<i>✓</i>':''}</span>`;
 }
