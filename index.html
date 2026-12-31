@@ -251,6 +251,10 @@ details input[aria-label=Note],details input[aria-label=Date]{width:100%;margin-
 .entry{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.entry input{width:24px;height:24px;flex:none;accent-color:var(--green)}.entry i{font-style:normal;font-size:20px}.entry div{flex:1;min-width:0}.entry b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entry small{color:var(--soft);font-size:11px}.entry strong.in{color:var(--green)}.entry button{color:var(--soft);padding:4px}.entry.done{opacity:.6}
 @media(min-width:900px){main>.flow{grid-column:1/-1}}
 .drops{display:flex;justify-content:space-between;margin:10px 0 12px}.drops i{font-style:normal;font-size:24px;filter:grayscale(1);opacity:.25;transition:.25s}.drops i.on{filter:none;opacity:1;transform:scale(1.12)}
+.light h2{font-size:16px;line-height:1.35}
+.faces{display:flex;justify-content:space-between;margin:8px 0}.faces button{font-size:28px;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line);padding:0}.faces button.on{background:var(--tint);border-color:var(--acc);transform:scale(1.12)}
+.live>input,.live details>input,.live .trio input{width:100%;min-width:0;margin-top:8px}.live .btn.wide{margin-top:10px}.live .item span{min-width:0;overflow-wrap:anywhere}
+.shots{display:flex;gap:8px;overflow-x:auto;margin:8px 0}.shots figure{margin:0;flex:none;width:90px}.shots img{width:90px;height:120px;object-fit:cover;border-radius:10px}.shots figcaption{font-size:11px;text-align:center}
 .from{display:flex;gap:12px;align-items:center;margin:18px 0 4px;font-size:12px}.from .cover{width:52px;flex:none}.next{width:100%;margin-top:10px;padding:8px;color:inherit;font-weight:800;font-size:13px}
 .acts{display:flex;gap:8px;margin-top:14px}.acts button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);color:inherit;font-size:12px;font-weight:800}.acts button:first-child{background:var(--ink2);border-color:var(--ink2);color:var(--bg2)}.acts button:last-child{margin-left:auto}
 .quotes{display:grid;gap:14px}.idea-card{border-radius:18px;padding:16px;background:var(--bg2);color:var(--ink2);box-shadow:0 6px 16px #0002}.idea-card header{display:flex;gap:14px;align-items:center;padding:0;margin:0}.idea-card header .cover{width:58px;flex:none;box-shadow:3px 4px 10px #0004}.idea-card header>div{min-width:0}.idea-card h3{font:700 20px/1.2 Georgia,"Noto Serif",serif;color:inherit;margin:0 0 6px}.idea-card small{font-size:11px;font-weight:700;opacity:.8}.idea-card details{margin-top:12px;font-size:14px;line-height:1.55}.idea-card summary{font-weight:800;font-size:12px}.from .cover .ct,.from .cover .by,.idea-card .cover .ct,.idea-card .cover .by{display:none}
@@ -278,7 +282,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=49;
+const VERSION=50;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -462,7 +466,7 @@ function today(){
   `<div class="card summary"><div class="ring" style="--p:${pct}"><b>${pct}%</b></div>
   <div><p class="date">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><p class="headline">${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${esc(get('name','Aakash'))}</p><p class="muted">${done} of ${total} done today</p></div></div>
   <h2 class="sec">Daily habits</h2><div class="tiles habits">${habitButtons(d)}</div>
-  ${waterCard()}
+  ${waterCard()}${lightCard()}
   ${todoCard(list)}
   ${readCard()}${practiceCard()}
   <div class="card food"><h2>Ate more than yesterday?</h2>${foodButtons(d)}</div>
@@ -560,6 +564,60 @@ async function loadVision(input){
   input.value='';
 }
 const pickVision=label=>`<label class="btn tonal wide filebtn">${label}<input type="file" accept=".json,application/json,image/*" onchange="loadVision(this)"></label>`;
+const EASY=['Take it lightly. Enjoying it is the goal.','One thing done with joy beats five done in a rush.','You don’t have to carry the whole year today.','Slow is fine. Do it properly and have fun.','Lazy day? Do one tiny thing, then relax.','Rest is part of the plan.','Progress, not pressure.'];
+const attr=x=>esc(x||'').replace(/"/g,'&quot;');
+function cheat(n){const k='cheat:'+day();set(k,Math.max(0,Math.min(2,get(k,0)+n)))}
+function lightCard(){
+  const n=get('cheat:'+day(),0),d=new Date(),msg=EASY[(d.getDate()+Math.floor(d.getHours()/4))%EASY.length];
+  return `<div class="card light"><h2>🌿 ${msg}</h2><p class="muted">${n===0?'You get 2 guilt-free cheat moments today: a treat, a nap, an episode, anything.':n===1?'1 cheat moment enjoyed. One more is waiting 😄':'Both enjoyed. No guilt at all 💛'}</p><div class="btns">${n<2?'<button class="btn tonal" onclick="cheat(1)">🍫 I took a cheat moment</button>':''}${n?'<button class="btn tonal" onclick="cheat(-1)">Undo</button>':''}</div></div>`;
+}
+const FACES=['😞','😕','🙂','😄','🤩'];
+const weekKey=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return 'week:'+day(d)};
+let wdraft=null,vdraft={};
+const wd=()=>wdraft||(wdraft={...get(weekKey(),{})});
+function saveWeek(){if(!wd().joy){toast('Pick a face first');return}const v={...wd()};wdraft=null;document.activeElement?.blur();set(weekKey(),v);toast('Saved. Go enjoy your week 💛')}
+function checkinCard(){
+  const w=wd(),past=Object.keys(D).filter(k=>k.startsWith('week:')&&D[k].v?.joy).sort().reverse().slice(0,8),field=(f,label)=>`<input aria-label="${label}" placeholder="${label}" maxlength="140" value="${attr(w[f])}" oninput="wd().${f}=this.value">`;
+  return `<div class="card live"><h2>📝 Sunday check-in</h2><p class="muted">${get(weekKey())?'Saved for this week. Change it any time.':'How much did you enjoy this week?'}</p>
+  <div class="faces">${FACES.map((f,i)=>`<button class="${w.joy===i+1?'on':''}" aria-pressed="${w.joy===i+1}" aria-label="Enjoyment ${i+1} of 5" onclick="wd().joy=${i+1};render()">${f}</button>`).join('')}</div>
+  ${field('good','One good moment')}${field('change','One thing to change')}${field('ppo','One step towards the PPO')}
+  <label class="item"><input type="checkbox" ${w.people?'checked':''} onchange="wd().people=this.checked"><span>I made time for people</span></label>
+  <button class="btn wide" onclick="saveWeek()">Save check-in</button>
+  ${past.length?fold('weeks','Past weeks ('+past.length+')',past.map(k=>{const x=D[k].v;return `<div class="item"><span>${FACES[x.joy-1]} Week of ${niceDate(k.slice(5))}<br><small class="muted">${esc([x.good,x.change,x.ppo].filter(Boolean).join(' · '))}</small></span></div>`}).join('')):''}</div>`;
+}
+const videos=()=>Object.keys(D).filter(k=>k.startsWith('vid:')&&D[k].v).sort().reverse().map(k=>({key:k,...D[k].v}));
+function saveVideo(){
+  const x=vdraft;if(!x.title?.trim()||!(x.views>=0&&x.views!=='')){toast('Add a title and the views');return}
+  vdraft={};document.activeElement?.blur();set('vid:'+Date.now(),{title:x.title.trim(),views:+x.views,likes:+x.likes||0,watch:Math.min(100,+x.watch||0),lesson:(x.lesson||'').trim(),d:day()});
+}
+function growthLine(l){
+  if(l.length<2)return 'Log two videos to see how you’re improving.';
+  const now=l[0],before=l.slice(1,6),avg=f=>before.reduce((t,x)=>t+x[f],0)/before.length;
+  const part=(f,name)=>{const a=avg(f);if(!a||!now[f])return '';const c=Math.round((now[f]-a)/a*100);return `${name} ${c>=0?'▲':'▼'} ${Math.abs(c)}%`};
+  return 'Latest vs your previous '+before.length+': '+([part('views','views'),part('likes','likes'),part('watch','watch')].filter(Boolean).join(' · ')||'not enough numbers yet')+'. Compare videos of similar age.';
+}
+function logCard(){
+  const l=videos(),field=(f,label,type)=>`<input aria-label="${label}" placeholder="${label}" type="${type}" ${type==='number'?'min="0" inputmode="numeric"':'maxlength="100"'} value="${attr(vdraft[f])}" oninput="vdraft.${f}=this.value">`;
+  return `<div class="card live"><h2>📈 YouTube improvement log</h2><p class="muted">${growthLine(l)}</p>
+  ${fold('vadd','＋ Log a video',field('title','Video title','text')+`<div class="trio">${field('views','Views','number')}${field('likes','Likes','number')}${field('watch','Avg % watched','number')}</div>`+field('lesson','One thing I learned','text')+'<button class="btn wide" onclick="saveVideo()">Save video</button>')}
+  ${l.slice(0,8).map(x=>`<div class="item"><span><b>${esc(x.title)}</b><br><small class="muted">${x.views.toLocaleString('en-IN')} views · ${x.likes} likes${x.watch?' · '+x.watch+'% watched':''}${x.lesson?'<br>💡 '+esc(x.lesson):''}</small></span><button aria-label="Delete video" onclick="if(confirm('Delete this video?'))remove('${x.key}')">${ic('close')}</button></div>`).join('')}</div>`;
+}
+const photoKey=()=>KEY+'-body:'+day().slice(0,7);
+function pickPhoto(){
+  const f=document.createElement('input');f.type='file';f.accept='image/*';
+  f.onchange=async()=>{try{const b=await createImageBitmap(f.files[0]),k=Math.min(1,600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+    localStorage.setItem(photoKey(),c.toDataURL('image/jpeg',.75));render()}catch(e){toast('Could not save that picture')}};
+  f.click();
+}
+function dropPhoto(){if(confirm('Remove this month’s photo?')){localStorage.removeItem(photoKey());render()}}
+function bodyCard(){
+  const w=Object.keys(D).filter(k=>k.startsWith('wt:')&&D[k].v).sort(),last=w.length?D[w.at(-1)].v:null,spf=get('spf:'+day(),false);
+  const shots=Object.keys(localStorage).filter(k=>k.startsWith(KEY+'-body:')).sort();
+  return `<div class="card live"><h2>💪 Body and glow</h2><p class="muted">${last?'Latest '+last+' kg · goal 75 kg':'Goal 75 kg. Log your weight in the Fitness tab.'}</p>
+  <label class="item"><input type="checkbox" ${spf?'checked':''} onchange="set('spf:${day()}',this.checked)"><span>🧴 Sunscreen on today</span></label>
+  <div class="shots">${shots.map(k=>`<figure><img src="${localStorage.getItem(k)}" alt="Progress photo ${k.slice(-7)}"><figcaption>${M[+k.slice(-2)-1].slice(0,3)} ${k.slice(-7,-3)}</figcaption></figure>`).join('')}</div>
+  <div class="btns"><button class="btn tonal" onclick="pickPhoto()">📷 This month’s photo</button>${localStorage.getItem(photoKey())?'<button class="btn tonal" onclick="dropPhoto()">Remove</button>':''}</div><p class="muted">Photos stay on this device only.</p></div>`;
+}
 function vision(){
   const v=get('vision',null)||MYBOARD;
   if(!v)return `<div class="card empty"><p>🌠</p><h2>Add your vision board</h2><p class="muted">Choose your vision file, or any picture of your board. It stays on your own devices and your private sync.</p>${pickVision('Choose file')}</div>`;
@@ -573,6 +631,7 @@ function vision(){
   (view==='goals'?`<div class="goals">${list(false)}</div>${cards.some(c=>c.moon)?`<h2 class="moon">🌙 Moonshots · dream big</h2><div class="goals">${list(true)}</div>`:''}${v.footer?`<p class="motto">${esc(v.footer)}</p>`:''}`
   :img?`<div class="board"><img src="${img}" alt="My vision board">${cards.map((c,i)=>{if(!c.box)return '';const on=!!get('vb:'+i),[l,t,w,h]=c.box.map(Number);return `<button role="checkbox" aria-checked="${on}" aria-label="${esc(c.t)}" class="tickbox ${on?'ok':''}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%">${on?'✔':''}</button>`.replace('>',` onclick="set('vb:${i}',${!on})">`)}).join('')}</div>`
   :'<div class="card empty"><p>⏳</p><p class="muted">The poster arrives once this device syncs.</p></div>')+
+  `<h2 class="moon">🌿 Living 2027</h2>${lightCard()}${checkinCard()}${logCard()}${bodyCard()}`+
   `<div class="card">${fold('vfile','Change my vision board',pickVision('Choose a new file'))}</div>`;
 }
 

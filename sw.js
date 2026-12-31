@@ -1,4 +1,4 @@
-const CACHE = 'myday-v49';
+const CACHE = 'myday-v50';
 const FILES = ['/', 'books.js', 'qr.js', 'vision.jpg', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
