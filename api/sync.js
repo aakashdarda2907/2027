@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
   if (!url || !token) return res.status(503).json({ error: 'Database not connected' });
   if (req.method !== 'POST') return res.status(405).end();
 
-  const { code, data, rev, check, device, remove } = req.body || {};
+  const { code, data, rev, check, device, remove, board, getBoard } = req.body || {};
   if (typeof code !== 'string' || code.length < 12 || (data !== undefined && (!data || typeof data !== 'object'))) {
     return res.status(400).json({ error: 'Bad request' });
   }
@@ -45,6 +45,16 @@ module.exports = async (req, res) => {
   };
 
   try {
+    // The vision poster is kept apart from everyday data, so it is only transferred when it changes.
+    if (getBoard) {
+      const saved = await redis(['GET', key + ':board']);
+      return res.status(200).json({ board: saved ? JSON.parse(saved) : null });
+    }
+    if (board) {
+      if (typeof board.id !== 'string' || typeof board.img !== 'string' || board.img.length > 900000) return res.status(400).json({ error: 'Picture too large' });
+      await redis(['SET', key + ':board', JSON.stringify({ id: board.id, img: board.img })]);
+      return res.status(200).json({ ok: true });
+    }
     if (check) return res.status(200).json({ found: (await redis(['EXISTS', key])) === 1 });
     const extra = await devices();
     if (!data) {

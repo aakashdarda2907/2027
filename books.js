@@ -1005,4 +1005,25 @@ Restart small|A missed day is not a lost habit. Do two minutes and keep your pla
 #Invest in your people|Support matters most when pressure rises.
 Do not study alone|Stress tempts us to skip lunch and close the door. Keep some contact. Study with a friend or ask a colleague for help. Strong ties are a resource, not a distraction.
 Celebrate their news|When someone shares good news, put down the phone. Ask what happened and how it felt. Your interest lets them enjoy it twice and builds trust for harder days.
-Spread a good mood|A warm greeting and specific thanks can lift a room. Tell the helper what they did and why it mattered. Small signals teach others that kindness belongs here.`;
+Spread a good mood|A warm greeting and specific thanks can lift a room. Tell the helper what they did and why it mattered. Small signals teach others that kindness belongs here.
+@Ikigai
+#A reason to get up|Purpose grows from ordinary days.
+A reason to get up|Ikigai is a Japanese word for what makes mornings worth starting. It does not have to be grand. A person you care for, a craft you practise or a garden you tend can all count.
+Four questions|Ask what you love, what you are good at, what helps others and what can pay you. Where answers overlap, look closer. An empty circle is not failure; it shows what to explore next.
+Keep exploring|You do not need a final answer this week. Try small things and notice which ones make you lose track of time or want to return. Your reason can change as your life does.
+#Stay in motion|A gentle, active life lasts longer than short bursts.
+Stay active|The authors describe older people in Okinawa who keep busy long after others would stop. Having something useful to do keeps body and mind working. Rest is good, but withdrawing from everything is different.
+Move gently|Daily walking, stretching and light chores add up. You need not train like an athlete to benefit. Stand up between study sessions and take a short walk after a meal.
+Eat a little less|The book mentions an Okinawan habit of stopping while still slightly hungry. It suggests slowing down and noticing when you have had enough. It is not a diet plan, so follow your own health needs.
+#You need people|Belonging is part of a long and good life.
+Friends matter|Regular time with friends gives you laughter, advice and someone who notices when you are not yourself. It is easy to postpone when work gets busy. Put one meeting or call on your calendar.
+Belong|In Okinawa, a moai is a small group that meets and supports its members, sometimes with money too. Your version could be a study circle or a gym group. Showing up regularly matters most.
+Give thanks|Noticing what supports you shifts attention from what is missing. Name a person, a meal or a quiet hour you were glad of today. When it is a person, tell them.
+#Find your flow|Absorbing work is its own reward.
+Find flow|Flow is the state where you are so involved that time slips by. It tends to come when a task is a little harder than your current skill, with a clear goal. Too easy bores you and too hard worries you.
+One thing at a time|Switching between tasks leaves part of your mind behind each time. Close extra tabs and put the phone in another room. Give one task a set block of time.
+Enjoy rituals|Japanese crafts show great care for small steps. Treat making tea, setting up your desk or editing a video as something worth doing well. Enjoying the process makes it easier to continue.
+#Live gently with change|Calm and flexibility help you through hard days.
+Slow down|Hurry can turn a good day into a list to get through. Leave a little space between plans. Eat, walk and talk without trying to finish quickly.
+Bend, don't break|Plans fail and things change. It helps to have more than one source of joy and income, so one setback does not take everything. Ask what you can still do today.
+Live in today|The past cannot be edited and the future is not here yet. Planning is useful, but the only place to act is now. Choose one thing that would make today worth having lived.`;
