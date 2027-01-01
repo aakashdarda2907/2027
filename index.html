@@ -283,7 +283,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=51;
+const VERSION=52;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -431,18 +431,15 @@ function streak(id){
   }
   return n;
 }
-const habitButtons=d=>habitList().map(h=>{const on=!!get('habit:'+d+':'+h.id);return `<button class="tile ${on?'on':''}" aria-pressed="${on}" onclick="set('habit:${d}:${h.id}',${!on})"><b>${esc(h.i)}</b>${esc(h.l)}<small>${on?'Done ✓':'Tap to mark'}</small>${d===day()&&streak(h.id)?`<em>🔥 ${streak(h.id)}</em>`:''}</button>`}).join('');
+const habitButtons=d=>habitList().map(h=>{const on=!!get('habit:'+d+':'+h.id);return `<button class="tile ${on?'on':''}" aria-pressed="${on}" onclick="set('habit:${d}:${h.id}',${!on})"><b>${esc(h.i)}</b>${esc(h.id==='upskill'&&h.l==='Upskill'&&skillFor(d.slice(0,7))||h.l)}<small>${on?'Done ✓':'Tap to mark'}</small>${d===day()&&streak(h.id)?`<em>🔥 ${streak(h.id)}</em>`:''}</button>`}).join('');
 const moodButtons=d=>`<div class="moods">${MOODS.map((m,i)=>{const on=get('mood:'+d)===i;return `<button class="${on?'on':''}" aria-pressed="${on}" onclick="set('mood:${d}',${on?null:i})"><b>${m}</b>${MOODNAMES[i]}</button>`}).join('')}</div>`;
 const foodButtons=d=>{const more=get('more:'+d);return `<div class="seg"><button class="${more===true?'on':''}" aria-pressed="${more===true}" onclick="set('more:${d}',true)">${ic('thumb_up')}Yes</button><button class="${more===false?'on':''}" aria-pressed="${more===false}" onclick="set('more:${d}',false)">${ic('thumb_down')}No</button></div>`};
-function topicCard(){
-  const list=get('topics','React, AWS').split(',').map(x=>x.trim()).filter(Boolean);
-  if(!list.length)return '';
-  const start=get('topicStart','2027-01-01'),diff=Math.round((new Date(day()+'T00:00')-new Date(start+'T00:00'))/864e5);
-  const block=Math.max(0,Math.floor(diff/14)),now=list[block%list.length],next=list[(block+1)%list.length];
-  const when=diff<0?'Starts '+new Date(start+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}):(14-diff%14)+' days left';
-  return `<div class="card topic"><p class="muted">Upskill topic · 7:30-8:30</p><p class="headline">📘 ${esc(now)}</p><p class="muted">${when} · Next: ${esc(next)}</p></div>`;
-}
-
+/* UPSKILL: one skill a month ('skill:YYYY-MM'), 30 minutes a day, 20 days to finish it. Any 20 days count. */
+const SKILL_DAYS=20;
+const skillFor=m=>get('skill:'+m,m==='2027-01'?'React':'');
+const skillDays=m=>Array.from({length:31},(_,i)=>m+'-'+String(i+1).padStart(2,'0')).filter(d=>get('habit:'+d+':upskill')).length;
+const nextMonth=m=>{const [y,n]=m.split('-').map(Number);return day(new Date(y,n,1)).slice(0,7)};
+const monthName=m=>M[+m.slice(5)-1];
 /* TODAY */
 function todoCard(list){
   const done=list.filter(t=>t.done).length,left=list.length-done;
@@ -1106,15 +1103,14 @@ function books(){
   (bview==='lib'?libraryView():bview==='saved'?savedView():readCard()+practiceCard());
 }
 function upskill(){
-  const d=day(),on=!!get('habit:'+d+':upskill'),topics=get('topics','React, AWS').split(',').map(x=>x.trim()).filter(Boolean);
-  const start=get('topicStart','2027-01-01'),diff=Math.round((new Date(d+'T00:00')-new Date(start+'T00:00'))/864e5);
-  const block=Math.max(0,Math.floor(diff/14)),now=topics.length?topics[block%topics.length]:'Add a topic';
-  return hero('Upskill · 7:30–8:30',esc(now),diff<0?'Starts '+niceDate(start):(14-diff%14)+' days left on this topic · 🔥 '+streak('upskill'),diff<0?0:(diff%14)/14*100)+
-  `<div class="card"><div class="days7">${[6,5,4,3,2,1,0].map(n=>{const x=addDays(d,-n);return `<span class="${get('habit:'+x+':upskill')?'on':''}">${'SMTWTFS'[new Date(x+'T12:00').getDay()]}</span>`}).join('')}</div><button class="btn wide ${on?'tonal':''}" onclick="set('habit:${d}:upskill',${!on})">${on?'Done today ✓':'Mark 30 minutes done'}</button></div>
-  ${topics.length?`<div class="card"><h2>Notes</h2>${topics.map((t,i)=>`<p class="tag">${esc(t)}</p><textarea rows="3" aria-label="Notes on ${esc(t)}" placeholder="What did you learn?" onchange="saveNote(${i},this.value)">${esc(get('skillnote:'+t,''))}</textarea>`).join('')}</div>`:''}
-  <div class="card">${fold('topics','Edit topics and dates',`<input aria-label="Topics" value="${esc(get('topics','React, AWS'))}" onchange="set('topics',this.value)"><p class="muted">Separate with commas. The topic changes every 2 weeks, starting</p><input type="date" aria-label="Start date" value="${start}" onchange="if(this.value)set('topicStart',this.value)">`)}</div>`;
+  const d=day(),m=d.slice(0,7),on=!!get('habit:'+d+':upskill'),now=skillFor(m),n=skillDays(m),next=nextMonth(m);
+  const field=x=>`<p class="muted">${monthName(x)}</p><input aria-label="${monthName(x)} skill" maxlength="40" placeholder="Not decided yet" value="${esc(skillFor(x)).replace(/"/g,'&quot;')}" onchange="set('skill:${x}',this.value.trim())">`;
+  return hero(monthName(m)+' skill · 30 min a day',esc(now||'Not decided yet'),!now?'Pick one below':n>=SKILL_DAYS?'20 days done. '+esc(now)+' month complete 🎉':n+' of '+SKILL_DAYS+' days · '+(SKILL_DAYS-n)+' to go',Math.min(100,n/SKILL_DAYS*100))+
+  `<div class="card"><div class="days7">${[6,5,4,3,2,1,0].map(k=>{const x=addDays(d,-k);return `<span class="${get('habit:'+x+':upskill')?'on':''}">${'SMTWTFS'[new Date(x+'T12:00').getDay()]}</span>`}).join('')}</div><button class="btn wide ${on?'tonal':''}" onclick="set('habit:${d}:upskill',${!on})">${on?'Done today ✓':'Mark 30 minutes done'}</button><p class="muted">Missed a day? That’s built in. Any ${SKILL_DAYS} days in the month count.</p></div>
+  ${now?`<div class="card"><h2>${esc(now)} notes</h2><textarea rows="5" aria-label="Notes on ${esc(now)}" placeholder="What did you learn?" onchange="saveNote(this.value)">${esc(get('skillnote:'+now,''))}</textarea></div>`:''}
+  <div class="card"><h2>Monthly plan</h2>${field(m)}${field(next)}${field(nextMonth(next))}</div>`;
 }
-function saveNote(i,v){const t=get('topics','React, AWS').split(',').map(x=>x.trim()).filter(Boolean)[i];set('skillnote:'+t,v)}
+function saveNote(v){set('skillnote:'+skillFor(day().slice(0,7)),v)}
 const NOTE=`Behaviour comes first. Technical skills can be learned.
 Stay calm and positive.
 Don't argue with your manager. Listen first.
@@ -1226,8 +1222,7 @@ function editTarget(i,f,v){
 function plans(){
   return `<div class="card"><h2>Daily habits</h2>${habitList().map(h=>`<div class="edit-row"><input class="emo" aria-label="Emoji" value="${esc(h.i)}" onchange="editHabit('${h.id}','i',this.value)"><input aria-label="Habit name" value="${esc(h.l)}" onchange="editHabit('${h.id}','l',this.value)"><button class="icon" aria-label="Remove ${esc(h.l)}" onclick="dropHabit('${h.id}')">${ic('close')}</button></div>`).join('')}
   <button class="btn tonal" onclick="addHabit()">${ic('add')}Add habit</button></div>
-  <div class="card"><h2>YouTube targets</h2>${CHANNELS.map((c,i)=>`<p class="muted">${c.name} (videos per ${c.per})</p><div class="edit-row"><input type="number" min="1" aria-label="${c.name} minimum" value="${target(i).min}" onchange="editTarget(${i},'min',this.value)"><span>to</span><input type="number" min="1" aria-label="${c.name} maximum" value="${target(i).max}" onchange="editTarget(${i},'max',this.value)"></div>`).join('')}</div>
-  <div class="card"><h2>Upskill topics</h2><p class="muted">Separate with commas. The topic changes every 2 weeks.</p><input aria-label="Topics" value="${esc(get('topics','React, AWS'))}" onchange="set('topics',this.value)"><p class="muted">First topic starts on</p><input type="date" aria-label="Start date" value="${get('topicStart','2027-01-01')}" onchange="if(this.value)set('topicStart',this.value)"></div>`;
+  <div class="card"><h2>YouTube targets</h2>${CHANNELS.map((c,i)=>`<p class="muted">${c.name} (videos per ${c.per})</p><div class="edit-row"><input type="number" min="1" aria-label="${c.name} minimum" value="${target(i).min}" onchange="editTarget(${i},'min',this.value)"><span>to</span><input type="number" min="1" aria-label="${c.name} maximum" value="${target(i).max}" onchange="editTarget(${i},'max',this.value)"></div>`).join('')}</div>`;
 }
 function settings(){
   return `<div class="card"><h2>Appearance</h2><div class="themes">${[['light','☀️ Light'],['dark','🌙 Dark'],['system','📱 Auto']].map(([v,l])=>`<button class="${!skin&&theme===v?'on':''}" aria-pressed="${!skin&&theme===v}" onclick="setTheme('${v}')">${l}</button>`).join('')}</div><div class="swatches">${COLORS.map(([v,l,h])=>`<button class="${!skin&&color===v?'on':''}" aria-pressed="${!skin&&color===v}" onclick="setColor('${v}')"><i style="background:${h}"></i>${l}</button>`).join('')}</div></div>
