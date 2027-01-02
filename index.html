@@ -257,6 +257,7 @@ details input[aria-label=Note],details input[aria-label=Date]{width:100%;margin-
 .shots{display:flex;gap:8px;overflow-x:auto;margin:8px 0}.shots figure{margin:0;flex:none;width:90px}.shots img{width:90px;height:120px;object-fit:cover;border-radius:10px}.shots figcaption{font-size:11px;text-align:center}
 .wake input[type=time]{width:100%;margin:8px 0}
 .ntools{display:flex;gap:6px;margin:6px 0}.ntools button{flex:1;height:34px;border:1px solid var(--line);border-radius:9px;font-size:15px;font-weight:800}.ntools+textarea{line-height:1.6}
+.feel{display:flex;gap:8px}.feel .btn{flex:1;padding-left:4px;padding-right:4px}.trio label input{width:100%;min-width:0;margin-top:4px}.bh{font-size:44px;font-weight:800;text-align:center;margin:8px 0;font-variant-numeric:tabular-nums}
 .from{display:flex;gap:12px;align-items:center;margin:18px 0 4px;font-size:12px}.from .cover{width:52px;flex:none}.next{width:100%;margin-top:10px;padding:8px;color:inherit;font-weight:800;font-size:13px}
 .acts{display:flex;gap:8px;margin-top:14px}.acts button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);color:inherit;font-size:12px;font-weight:800}.acts button:first-child{background:var(--ink2);border-color:var(--ink2);color:var(--bg2)}.acts button:last-child{margin-left:auto}
 .quotes{display:grid;gap:14px}.idea-card{border-radius:18px;padding:16px;background:var(--bg2);color:var(--ink2);box-shadow:0 6px 16px #0002}.idea-card header{display:flex;gap:14px;align-items:center;padding:0;margin:0}.idea-card header .cover{width:58px;flex:none;box-shadow:3px 4px 10px #0004}.idea-card header>div{min-width:0}.idea-card h3{font:700 20px/1.2 Georgia,"Noto Serif",serif;color:inherit;margin:0 0 6px}.idea-card small{font-size:11px;font-weight:700;opacity:.8}.idea-card details{margin-top:12px;font-size:14px;line-height:1.55}.idea-card summary{font-weight:800;font-size:12px}.from .cover .ct,.from .cover .by,.idea-card .cover .ct,.idea-card .cover .by{display:none}
@@ -284,7 +285,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=53;
+const VERSION=54;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -516,6 +517,36 @@ function gym(){
 }
 /* WEIGHT */
 function addWeight(e){e.preventDefault();const v=parseFloat($('kg').value);if(v>30&&v<200)set('wt:'+day(),v)}
+/* RUNS: 'run:<day>' = {m,min,feel}; 'breath:<day>' = best seconds that day */
+const runs=()=>Object.keys(D).filter(k=>k.startsWith('run:')&&D[k].v).sort().map(k=>({d:k.slice(4),...D[k].v}));
+const dist=m=>m<1000?m+' m':+(m/1000).toFixed(2)+' km';
+let rdraft={},holdStart=0,holdTick=0;
+function nextRun(){const l=runs().filter(x=>x.d<day()),x=l.at(-1);return !x?500:x.feel==='hard'?x.m:x.m+100}
+function saveRun(feel){
+  const m=Math.round(+(rdraft.m??nextRun()));
+  if(!(m>0&&m<=50000)){toast('Enter the distance in metres');return}
+  const v={m,min:+rdraft.min||0,feel};rdraft={};document.activeElement?.blur();set('run:'+day(),v);toast('Run saved: '+dist(m)+' 🏃');
+}
+function hold(){
+  if(!holdStart){holdStart=Date.now();holdTick=setInterval(()=>{const e=$('bh');if(e)e.textContent=((Date.now()-holdStart)/1000).toFixed(1)+' s'},100);render();return}
+  const t=Math.round((Date.now()-holdStart)/100)/10;clearInterval(holdTick);holdStart=0;
+  if(t<3||t>300){toast('Not saved. Try again');render();return}
+  const k='breath:'+day(),best=get(k,0);set(k,Math.max(best,t));render();toast(t+' s'+(best&&t<=best?' · today’s best stays '+best+' s':' saved'));
+}
+function running(){
+  const d=day(),l=runs(),today=get('run:'+d),ran=x=>l.some(r=>r.d===x),rest=!today&&ran(addDays(d,-1)),n=nextRun();
+  const total=l.reduce((t,x)=>t+x.m,0),best=Math.max(0,...l.map(x=>x.m));
+  const b=Object.keys(D).filter(k=>k.startsWith('breath:')&&D[k].v).sort().map(k=>[k.slice(7),D[k].v]);
+  return hero(today?'Done for today':rest?'Rest day suggested':'Today’s run',today?dist(today.m)+' ✓':rest?'Recover 😌':dist(n),today?'Next run: '+dist(today.feel==='hard'?today.m:today.m+100):rest?'You ran yesterday. Next run: '+dist(n):l.length?'A small step up from last time':'Your first run. Walk whenever you need to')+
+  `<div class="card"><h2>Log today’s run</h2><div class="trio"><label class="muted">Metres<input type="number" min="1" inputmode="numeric" aria-label="Distance in metres" value="${rdraft.m??today?.m??n}" oninput="rdraft.m=this.value"></label><label class="muted">Minutes (optional)<input type="number" min="0" inputmode="decimal" aria-label="Minutes" value="${rdraft.min??(today?.min||'')}" oninput="rdraft.min=this.value"></label></div>
+  <p class="muted">How did it feel? Tap to save.</p><div class="feel">${[['easy','😄 Easy'],['ok','🙂 Okay'],['hard','😮‍💨 Hard']].map(([v,t])=>`<button class="btn ${today?.feel===v?'':'tonal'}" onclick="saveRun('${v}')">${t}</button>`).join('')}</div><p class="muted">Easy or okay adds 100 m next time. Hard keeps the same distance.</p></div>
+  <div class="card"><h2>Breath hold</h2><p class="muted">Sit down first. Breathe normally, take one comfortable breath in, then start. Stop as soon as you want to breathe.</p><p class="bh" id="bh">${holdStart?((Date.now()-holdStart)/1000).toFixed(1)+' s':get('breath:'+d)?get('breath:'+d)+' s':'0.0 s'}</p><button class="btn wide" onclick="hold()">${holdStart?'Stop':'Start holding'}</button>
+  <p class="muted">⚠️ Never in water, in the bath, while driving or standing, and no fast deep breathing beforehand. Stop if dizzy. It’s a fun self-record, not a fitness test.</p>
+  ${b.slice(-7).reverse().map(([x,t])=>`<div class="item"><span>${niceDate(x,{weekday:'short',day:'numeric',month:'short'})}</span><b>${t} s</b></div>`).join('')}</div>
+  ${l.length?`<div class="card"><h2>Your runs</h2><div class="trio"><div><small>Runs</small><b>${l.length}</b></div><div><small>Longest</small><b>${dist(best)}</b></div><div><small>Total</small><b>${dist(total)}</b></div></div>${l.slice(-10).reverse().map(x=>`<div class="item"><span>${niceDate(x.d,{weekday:'short',day:'numeric',month:'short'})}<br><small class="muted">${x.min?x.min+' min · ':''}felt ${x.feel}</small></span><b>${dist(x.m)}</b></div>`).join('')}</div>`:''}
+  <div class="card">${fold('rtips','Tips for a new runner',['Walk briskly for 5 minutes before you start.','Go slow enough to talk in short sentences.','Mixing running and walking is completely fine.','Take a rest day between runs, especially at the start.','Wear comfortable shoes and carry water on warm days.','Pain in a joint, shin or foot means stop and rest.','Chest pain, fainting or unusual breathlessness: stop and see a doctor.'].map(t=>`<p>• ${t}</p>`).join(''))}
+  ${fold('rgood','Why running is worth it',['Helps your heart and lungs.','Builds stamina little by little.','Can lift your mood and ease stress.','Can help you sleep better, which helps that 7 am goal.','Needs little more than a pair of shoes.'].map(t=>`<p>• ${t}</p>`).join(''))}</div>`;
+}
 function weight(){
   const w=Object.keys(D).filter(k=>k.startsWith('wt:')&&D[k].v).sort().map(k=>[k.slice(3),D[k].v]);
   const start=get('start',66),m=new Date().getFullYear()<2027?0:new Date().getMonth(),goal=75;
@@ -1299,8 +1330,8 @@ function settings(){
   <div class="card"><h2>New here?</h2><button class="btn tonal wide" onclick="joining=false;showWelcome(0)">Show the welcome guide</button></div>`;
 }
 
-const TABS={today:['Today',today],calendar:['Calendar',calendar],gym:['Gym',gym],weight:['Weight',weight],youtube:['YouTube',youtube],books:['Books',books],upskill:['Upskill',upskill],intern:['Internship',intern],money:['Money',money],vision:['Vision',vision]};
-const NAV=[['today','Today',['today']],['grow','Grow',['books','upskill','intern']],['calendar','Calendar',['calendar']],['wallet','Money',['money']],['fitness_center','Fitness',['gym','weight']],['smart_display','YouTube',['youtube']],['eye','Vision',['vision']]];
+const TABS={today:['Today',today],calendar:['Calendar',calendar],gym:['Gym',gym],weight:['Weight',weight],runs:['Runs',running],youtube:['YouTube',youtube],books:['Books',books],upskill:['Upskill',upskill],intern:['Internship',intern],money:['Money',money],vision:['Vision',vision]};
+const NAV=[['today','Today',['today']],['grow','Grow',['books','upskill','intern']],['calendar','Calendar',['calendar']],['wallet','Money',['money']],['fitness_center','Fitness',['gym','weight','runs']],['smart_display','YouTube',['youtube']],['eye','Vision',['vision']]];
 function switcher(){
   const g=NAV.find(n=>n[2].includes(tab));
   return g[2].length>1?`<div class="switch">${g[2].map(t=>`<button class="${t===tab?'on':''}" aria-pressed="${t===tab}" onclick="go('${t}')">${t==='books'?'Read':TABS[t][0]}</button>`).join('')}</div>`:'';
