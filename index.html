@@ -256,6 +256,7 @@ details input[aria-label=Note],details input[aria-label=Date]{width:100%;margin-
 .live>input,.live details>input,.live .trio input{width:100%;min-width:0;margin-top:8px}.live .btn.wide{margin-top:10px}.live .item span{min-width:0;overflow-wrap:anywhere}
 .shots{display:flex;gap:8px;overflow-x:auto;margin:8px 0}.shots figure{margin:0;flex:none;width:90px}.shots img{width:90px;height:120px;object-fit:cover;border-radius:10px}.shots figcaption{font-size:11px;text-align:center}
 .wake input[type=time]{width:100%;margin:8px 0}
+.ntools{display:flex;gap:6px;margin:6px 0}.ntools button{flex:1;height:34px;border:1px solid var(--line);border-radius:9px;font-size:15px;font-weight:800}.ntools+textarea{line-height:1.6}
 .from{display:flex;gap:12px;align-items:center;margin:18px 0 4px;font-size:12px}.from .cover{width:52px;flex:none}.next{width:100%;margin-top:10px;padding:8px;color:inherit;font-weight:800;font-size:13px}
 .acts{display:flex;gap:8px;margin-top:14px}.acts button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);color:inherit;font-size:12px;font-weight:800}.acts button:first-child{background:var(--ink2);border-color:var(--ink2);color:var(--bg2)}.acts button:last-child{margin-left:auto}
 .quotes{display:grid;gap:14px}.idea-card{border-radius:18px;padding:16px;background:var(--bg2);color:var(--ink2);box-shadow:0 6px 16px #0002}.idea-card header{display:flex;gap:14px;align-items:center;padding:0;margin:0}.idea-card header .cover{width:58px;flex:none;box-shadow:3px 4px 10px #0004}.idea-card header>div{min-width:0}.idea-card h3{font:700 20px/1.2 Georgia,"Noto Serif",serif;color:inherit;margin:0 0 6px}.idea-card small{font-size:11px;font-weight:700;opacity:.8}.idea-card details{margin-top:12px;font-size:14px;line-height:1.55}.idea-card summary{font-weight:800;font-size:12px}.from .cover .ct,.from .cover .by,.idea-card .cover .ct,.idea-card .cover .by{display:none}
@@ -283,7 +284,7 @@ function set(k,v){D[k]={v,t:Date.now()};save();if(k==='ui'){loadUI();applyTheme(
 function merge(o){let changed=false;for(const k in o)if(!D[k]||o[k].t>D[k].t){D[k]=o[k];changed=true}return changed}
 /* SYNC ENGINE: push right after a change, check for other devices every few seconds while the app is open */
 let sentT={},rev='',busy=false,lastSync=0,lastTouch=Date.now(),syncState='idle',syncedAt='',renderLater=false;
-const VERSION=52;
+const VERSION=53;
 const busyTyping=()=>{const e=document.activeElement;return !!e&&(e.tagName==='SELECT'||(['INPUT','TEXTAREA'].includes(e.tagName)&&e.value!==e.defaultValue))};
 function refresh(){
   if(busyTyping()){renderLater=true;return}
@@ -855,6 +856,63 @@ function flip(step){const i=reading,p=at(i),q=p+step,L=LIB[i][1].length;
   if(q<0)return;
   if(step>0){const k='seen:'+LIB[i][0]+':'+q;if(get(k)!==day()){set(k,day());set('pages:'+day(),today_()+1)}}
   if(q>=L){set('done:'+LIB[i][0],true);set('page:'+LIB[i][0],0);reading=null;render()}else set('page:'+LIB[i][0],q);scrollTo(0,0)}
+/* NOTES: every text box gets easy lists. Text stays plain, so old notes and sync are unchanged. */
+const MARK=/^( *)(• |☐ |☑ |(\d+)\. )/;
+function edit(ta,a,b,str){
+  ta.focus();ta.setSelectionRange(a,b);
+  if(!document.execCommand(str?'insertText':'delete',false,str)){ta.setRangeText(str,a,b,'end');ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('change',{bubbles:true}))}
+}
+function lineAt(ta){
+  const v=ta.value,c=ta.selectionStart,start=v.lastIndexOf('\n',c-1)+1,nl=v.indexOf('\n',start),text=v.slice(start,nl<0?v.length:nl);
+  return {c,start,text,m:text.match(MARK)};
+}
+function setMarker(ta,mark){
+  const {c,start,text,m}=lineAt(ta),old=m?m[0].length:(text.match(/^ */)[0].length),indent=m?m[1]:text.match(/^ */)[0];
+  const same=m&&(mark==='1. '?!!m[3]:m[2]===mark),add=same?indent:indent+mark;
+  edit(ta,start,start+old,add);const at=Math.max(start+add.length,c+add.length-old);ta.setSelectionRange(at,at);
+}
+function indentLine(ta,by){
+  const {c,start,text}=lineAt(ta),n=by>0?2:-Math.min(2,text.match(/^ */)[0].length);
+  if(!n)return;
+  if(n>0)edit(ta,start,start,'  ');else edit(ta,start,start-n,'');
+  const at=Math.max(start,c+n);ta.setSelectionRange(at,at);
+}
+function noteTool(ta,what){
+  ta.focus();
+  if(what==='in')return indentLine(ta,1);
+  if(what==='out')return indentLine(ta,-1);
+  if(what==='tick'){const {m}=lineAt(ta);return setMarker(ta,m&&m[2]==='☐ '?'☑ ':'☐ ')}
+  setMarker(ta,what);
+}
+document.addEventListener('beforeinput',e=>{
+  const ta=e.target;if(ta.tagName!=='TEXTAREA'||e.inputType!=='insertLineBreak'&&e.inputType!=='insertParagraph'||ta.selectionStart!==ta.selectionEnd)return;
+  const {c,start,m}=lineAt(ta),line=lineAt(ta).text;
+  if(!m||c<start+m[0].length)return;
+  e.preventDefault();
+  if(line.length===m[0].length)edit(ta,start,c,'');   // Enter on an empty point ends the list
+  else edit(ta,c,c,'\n'+m[1]+(m[3]?(+m[3]+1)+'. ':m[2]==='☑ '?'☐ ':m[2]));
+});
+document.addEventListener('input',e=>{
+  const ta=e.target;if(ta.tagName!=='TEXTAREA'||e.inputType!=='insertText'||!e.data?.endsWith(' '))return;
+  const {c,start,text}=lineAt(ta),typed=text.slice(0,c-start),x=typed.match(/^( *)([-*]|\[ ?\]) $/);
+  if(x)edit(ta,start,c,x[1]+(x[2][0]==='['?'☐ ':'• '));
+});
+document.addEventListener('keydown',e=>{
+  const ta=e.target;if(e.key!=='Tab'||ta.tagName!=='TEXTAREA'||!lineAt(ta).m)return;
+  e.preventDefault();indentLine(ta,e.shiftKey?-1:1);
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&document.activeElement?.tagName==='TEXTAREA')document.activeElement.blur()});
+function noteToolbars(){
+  document.querySelectorAll('textarea:not([data-tools])').forEach(ta=>{
+    ta.dataset.tools=1;const bar=document.createElement('div');bar.className='ntools';
+    for(const [what,label,name] of [['• ','•','Bullet points'],['1. ','1.','Numbered list'],['☐ ','☐','Checklist'],['tick','✓','Tick or untick'],['out','⇤','Move left'],['in','⇥','Move right']]){
+      const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',name);b.title=name;
+      b.onpointerdown=e=>e.preventDefault();b.onclick=()=>noteTool(ta,what);bar.append(b);
+    }
+    ta.before(bar);
+  });
+}
+new MutationObserver(noteToolbars).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('keydown',e=>{if(tab==='books'&&reading!==null){if(e.key==='ArrowRight')flip(1);if(e.key==='ArrowLeft')flip(-1)}});
 let sx=0,sy=0;document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 document.addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-sx,y=e.changedTouches[0].clientY-sy;if(tab==='books'&&reading!==null&&Math.abs(x)>70&&Math.abs(x)>2*Math.abs(y))flip(x<0?1:-1)});
